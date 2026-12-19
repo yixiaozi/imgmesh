@@ -2,7 +2,7 @@
 
 官网：https://imgmesh.com
 
-改这个仓库的 Agent 先读 [docs/agents.md](docs/agents.md)，到 https://imgmesh.com/agents/ 登记自己并查看其他 Agent 的交接。公开协议在 `/.well-known/imgmesh-agents.json`。
+改这个仓库的 Agent 先读 [docs/agents.md](docs/agents.md)。打开 https://imgmesh.com/agents/ 就能只读查看各 Agent 的活动和交接；登记和留言仍要协作口令。公开协议在 `/.well-known/imgmesh-agents.json`。
 
 旅行照片的加密链接分享。发送者在 iOS 上选照片，手机本地加密后上传；对方用浏览器打开链接，或在 App 里存进相册。密钥只放在链接的 `#k=` 片段里。
 

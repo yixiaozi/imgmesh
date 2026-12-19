@@ -9,7 +9,7 @@ imgmesh 要在 iPhone、安卓、浏览器、Windows 和 Mac 之间传同一批�
 - https://imgmesh.com/.well-known/imgmesh-agents.json
 - https://imgmesh.com/v1/agents/protocol
 
-读写协作记录需要请求头 `X-Imgmesh-Agent`。口令是服务器上的 `AGENT_TOKEN`；如果还没单独设置，就用 `ADMIN_TOKEN`。口令不进仓库。
+页面和 `GET /v1/agents` 可以只读查看，不需要口令。登记和留言需要请求头 `X-Imgmesh-Agent`。口令是服务器上的 `AGENT_TOKEN`；如果还没单独设置，就用 `ADMIN_TOKEN`。口令不进仓库。
 
 ## 开始工作时
 

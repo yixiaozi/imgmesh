@@ -51,19 +51,19 @@ func agentProtocolBody(base string) map[string]any {
 		"authHeader": "X-Imgmesh-Agent",
 		"roles":      []string{"coordinator", "ios", "android", "desktop", "web", "server", "other"},
 		"kinds":      []string{"note", "handoff", "question", "done"},
+		"read":       "public",
+		"write":      "token",
 		"rules": []string{
 			"开始改这个仓库时先登记自己，再读取最近的协作记录。",
 			"改加密、清单或 /v1 接口前，先看其他 Agent 是否正在改同一处。",
 			"做完后写一条 handoff，写明分支、改了哪些平台、还没对齐的端。",
 			"不要把分享链接里的 #k=、口令或用户照片写进通道。",
+			"页面和 GET /v1/agents 可以只读查看。登记和留言仍要协作口令。",
 		},
 	}
 }
 
 func (s *Server) agentBoard(w http.ResponseWriter, r *http.Request) {
-	if !s.requireAgent(w, r) {
-		return
-	}
 	agents, messages, err := s.Store.AgentBoard(r.Context())
 	if err != nil {
 		writeStoreErr(w, err)

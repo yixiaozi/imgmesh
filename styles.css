@@ -537,41 +537,200 @@ a.cta-note:focus-visible {
   font-weight: 600;
 }
 
-.agents-block {
-  margin-top: 1.6rem;
+.agents-shell {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 1.25rem 3.5rem;
 }
 
-.agents-block h2 {
-  margin: 0 0 0.6rem;
+.agents-hero {
+  display: grid;
+  gap: 1.25rem;
+  padding: 0.4rem 0 1.2rem;
+}
+
+.agents-kicker {
+  margin: 0 0 0.35rem;
+  color: var(--ocean);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.agents-hero h1 {
+  margin: 0 0 0.45rem;
   font-family: "Noto Serif SC", serif;
-  font-size: 1.25rem;
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  line-height: 1.2;
 }
 
-.agent-feed {
+.agents-lead {
+  margin: 0;
+  max-width: 40rem;
+  color: var(--ink-soft);
+}
+
+.agents-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.agents-stats article {
+  padding: 0.85rem 0.9rem;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(14, 107, 110, 0.12);
+  border-radius: 0.9rem;
+}
+
+.agents-stats strong {
+  display: block;
+  font-family: "Noto Serif SC", serif;
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.agents-stats span,
+.agents-status,
+.agents-panel-head p,
+.agent-card-meta,
+.agent-event time,
+.agents-empty {
+  color: var(--ink-soft);
+}
+
+.agents-status {
+  margin: 0 0 1.1rem;
+  font-size: 0.92rem;
+}
+
+.agents-panel {
+  margin-top: 1.1rem;
+  padding: 1.1rem 1.15rem 1.2rem;
+  background: rgba(255, 255, 255, 0.66);
+  border: 1px solid rgba(14, 107, 110, 0.1);
+  border-radius: 1.1rem;
+}
+
+.agents-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.agents-panel-head h2 {
+  margin: 0;
+  font-family: "Noto Serif SC", serif;
+  font-size: 1.28rem;
+}
+
+.agents-panel-head p {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.agent-cards {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.agent-card {
+  padding: 0.9rem 1rem;
+  background: rgba(243, 246, 245, 0.9);
+  border-radius: 0.85rem;
+}
+
+.agent-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+}
+
+.agent-card p {
+  margin: 0.4rem 0 0;
+}
+
+.agent-role,
+.agent-kind {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(14, 107, 110, 0.1);
+  color: var(--ocean-deep);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.agent-timeline {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.agent-feed li {
-  padding: 0.8rem 0;
-  border-bottom: 1px solid rgba(26, 35, 50, 0.08);
+.agent-event {
+  padding: 0.85rem 0;
+  border-top: 1px solid rgba(26, 35, 50, 0.08);
 }
 
-.agent-feed p {
-  margin: 0.35rem 0;
+.agent-event:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.agent-event-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.7rem;
+}
+
+.agent-event p {
+  margin: 0.4rem 0 0;
   white-space: pre-wrap;
 }
 
-.agent-feed time {
+.agent-kind-question {
+  background: rgba(184, 149, 108, 0.18);
+  color: #7a5a32;
+}
+
+.agent-kind-handoff {
+  background: rgba(107, 140, 174, 0.16);
+  color: #345574;
+}
+
+.agent-kind-done {
+  background: rgba(14, 107, 110, 0.14);
+}
+
+.agents-write {
+  margin-top: 1.2rem;
+  padding: 0.95rem 1.1rem 1.1rem;
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(26, 35, 50, 0.08);
+  border-radius: 1rem;
+}
+
+.agents-write summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.agents-write > p {
+  margin: 0.55rem 0 0;
   color: var(--ink-soft);
-  font-size: 0.85rem;
 }
 
 .agent-form {
   display: grid;
   gap: 0.75rem;
   max-width: 36rem;
+  margin-top: 0.9rem;
 }
 
 .agent-form label {
@@ -591,8 +750,21 @@ a.cta-note:focus-visible {
   font: inherit;
 }
 
-.agent-form .btn {
-  justify-self: start;
+.agent-write-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+@media (min-width: 760px) {
+  .agents-hero {
+    grid-template-columns: 1.4fr 0.9fr;
+    align-items: end;
+  }
+
+  .agent-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .section {

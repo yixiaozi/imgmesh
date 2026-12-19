@@ -56,21 +56,18 @@ func TestAgentChannel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.StatusCode != 401 {
-		t.Fatalf("open board %d", res.StatusCode)
+	openBoard := readBody(res)
+	if res.StatusCode != 200 || !bytes.Contains(openBoard, []byte(`"agents"`)) {
+		t.Fatalf("public board %d %s", res.StatusCode, openBoard)
 	}
-	res.Body.Close()
 
-	req, _ := http.NewRequest(http.MethodGet, base+"/v1/agents", nil)
-	req.Header.Set("X-Imgmesh-Agent", "nope")
-	res, err = client.Do(req)
-	if err != nil {
-		t.Fatal(err)
+	denied := agentDo(t, client, http.MethodPost, base+"/v1/agents/hello", "nope", map[string]string{
+		"id": "android-agent-01", "name": "安卓客户端", "role": "android",
+	})
+	if denied.StatusCode != 401 {
+		t.Fatalf("bad token write %d", denied.StatusCode)
 	}
-	if res.StatusCode != 401 {
-		t.Fatalf("bad token %d", res.StatusCode)
-	}
-	res.Body.Close()
+	denied.Body.Close()
 
 	hello := agentDo(t, client, http.MethodPost, base+"/v1/agents/hello", "test-agent-token", map[string]string{
 		"id": "android-agent-01", "name": "安卓客户端", "role": "android",
@@ -105,9 +102,7 @@ func TestAgentChannel(t *testing.T) {
 		t.Fatalf("message %d %s", posted.StatusCode, postedBody)
 	}
 
-	req, _ = http.NewRequest(http.MethodGet, base+"/v1/agents", nil)
-	req.Header.Set("X-Imgmesh-Agent", "test-agent-token")
-	res, err = client.Do(req)
+	res, err = client.Get(base + "/v1/agents")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,18 +113,26 @@ func TestAgentChannel(t *testing.T) {
 
 	fallback := &Server{Store: st, Secret: bytes.Repeat([]byte{7}, 32), PublicBaseURL: base, Apple: fakeApple{}, DiskFreeMin: 1, AdminToken: "test-admin-token"}
 	rec := httptest.NewRecorder()
-	req = httptest.NewRequest(http.MethodGet, "/v1/agents", nil)
+	req := httptest.NewRequest(http.MethodPost, "/v1/agents/hello", bytes.NewReader([]byte(`{"id":"desktop-agent-01","name":"电脑客户端","role":"desktop"}`)))
+	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Imgmesh-Agent", "test-admin-token")
-	fallback.agentBoard(rec, req)
+	fallback.agentHello(rec, req)
 	if rec.Code != 200 {
 		t.Fatalf("admin fallback %d %s", rec.Code, rec.Body.String())
 	}
 
 	closed := &Server{Store: st, Secret: bytes.Repeat([]byte{7}, 32), PublicBaseURL: base, Apple: fakeApple{}, DiskFreeMin: 1}
 	rec = httptest.NewRecorder()
-	closed.agentBoard(rec, httptest.NewRequest(http.MethodGet, "/v1/agents", nil))
+	req = httptest.NewRequest(http.MethodPost, "/v1/agents/hello", bytes.NewReader([]byte(`{"id":"desktop-agent-02","name":"电脑客户端","role":"desktop"}`)))
+	req.Header.Set("Content-Type", "application/json")
+	closed.agentHello(rec, req)
 	if rec.Code != http.StatusServiceUnavailable {
-		t.Fatalf("unconfigured %d", rec.Code)
+		t.Fatalf("unconfigured write %d", rec.Code)
+	}
+	rec = httptest.NewRecorder()
+	closed.agentBoard(rec, httptest.NewRequest(http.MethodGet, "/v1/agents", nil))
+	if rec.Code != 200 {
+		t.Fatalf("unconfigured read %d", rec.Code)
 	}
 }
 
