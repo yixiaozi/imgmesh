@@ -272,6 +272,24 @@ export class ShareAPI {
       body: JSON.stringify({ items }),
     });
   }
+
+  async reserve(objects: unknown[]): Promise<UploadPlan[]> {
+    const res = await this.send(`/v1/shares/${this.shareId}/uploads`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ objects }),
+    });
+    const body = (await res.json()) as { uploads: UploadPlan[] };
+    return body.uploads;
+  }
+
+  async complete(objects: unknown[], manifestID: string, nonce: string): Promise<void> {
+    await this.send(`/v1/shares/${this.shareId}/uploads/complete`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ objects, manifestObjectId: manifestID, manifestNonce: nonce }),
+    });
+  }
 }
 
 export async function fetchCiphertext(url: string): Promise<Uint8Array> {

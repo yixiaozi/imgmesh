@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"syscall"
 )
 
 var keyRe = regexp.MustCompile(`^[A-Za-z0-9_-]{22}/[A-Za-z0-9_-]{22}$`)
@@ -189,12 +188,4 @@ func (d *Disk) Delete(key string) error {
 	}
 	os.Remove(path + ".tmp")
 	return nil
-}
-
-func FreeBytes(path string) (uint64, error) {
-	var st syscall.Statfs_t
-	if err := syscall.Statfs(path, &st); err != nil {
-		return 0, err
-	}
-	return st.Bavail * uint64(st.Bsize), nil
 }

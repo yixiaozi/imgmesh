@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -20,6 +21,16 @@ import (
 	"github.com/yixiaozi/imgmesh/server/internal/seal"
 	"github.com/yixiaozi/imgmesh/server/internal/store"
 )
+
+func testDSN() string {
+	if dsn := os.Getenv("DATABASE_URL"); dsn != "" {
+		return dsn
+	}
+	if runtime.GOOS == "windows" {
+		return "postgres://127.0.0.1:5432/imgmesh_test?sslmode=disable"
+	}
+	return "postgres:///imgmesh_test?host=/var/run/postgresql"
+}
 
 type fakeApple map[string]string
 
@@ -32,10 +43,7 @@ func (f fakeApple) Verify(ctx context.Context, token string) (string, error) {
 }
 
 func TestShareSaveAndRead(t *testing.T) {
-	dsn := os.Getenv("DATABASE_URL")
-	if dsn == "" {
-		dsn = "postgres:///imgmesh_test?host=/var/run/postgresql"
-	}
+	dsn := testDSN()
 	ctx := context.Background()
 	st, err := store.Open(ctx, dsn)
 	if err != nil {
@@ -241,10 +249,7 @@ func TestShareSaveAndRead(t *testing.T) {
 }
 
 func TestRegisterOnceAndActivity(t *testing.T) {
-	dsn := os.Getenv("DATABASE_URL")
-	if dsn == "" {
-		dsn = "postgres:///imgmesh_test?host=/var/run/postgresql"
-	}
+	dsn := testDSN()
 	ctx := context.Background()
 	st, err := store.Open(ctx, dsn)
 	if err != nil {
@@ -428,10 +433,7 @@ func TestRegisterOnceAndActivity(t *testing.T) {
 }
 
 func TestPhotoIdentityAndPeople(t *testing.T) {
-	dsn := os.Getenv("DATABASE_URL")
-	if dsn == "" {
-		dsn = "postgres:///imgmesh_test?host=/var/run/postgresql"
-	}
+	dsn := testDSN()
 	ctx := context.Background()
 	st, err := store.Open(ctx, dsn)
 	if err != nil {
@@ -549,10 +551,7 @@ func TestPhotoIdentityAndPeople(t *testing.T) {
 }
 
 func TestAppendPhotosAndFollow(t *testing.T) {
-	dsn := os.Getenv("DATABASE_URL")
-	if dsn == "" {
-		dsn = "postgres:///imgmesh_test?host=/var/run/postgresql"
-	}
+	dsn := testDSN()
 	ctx := context.Background()
 	st, err := store.Open(ctx, dsn)
 	if err != nil {
@@ -714,10 +713,7 @@ func TestAppendPhotosAndFollow(t *testing.T) {
 }
 
 func TestDesktopShareWithoutApple(t *testing.T) {
-	dsn := os.Getenv("DATABASE_URL")
-	if dsn == "" {
-		dsn = "postgres:///imgmesh_test?host=/var/run/postgresql"
-	}
+	dsn := testDSN()
 	ctx := context.Background()
 	st, err := store.Open(ctx, dsn)
 	if err != nil {
@@ -844,10 +840,7 @@ func do(t *testing.T, client *http.Client, method, url, bearer, access string, b
 }
 
 func TestLikesFriendsAndMessages(t *testing.T) {
-	dsn := os.Getenv("DATABASE_URL")
-	if dsn == "" {
-		dsn = "postgres:///imgmesh_test?host=/var/run/postgresql"
-	}
+	dsn := testDSN()
 	ctx := context.Background()
 	st, err := store.Open(ctx, dsn)
 	if err != nil {
@@ -973,10 +966,7 @@ func TestLikesFriendsAndMessages(t *testing.T) {
 }
 
 func TestAdminOverview(t *testing.T) {
-	dsn := os.Getenv("DATABASE_URL")
-	if dsn == "" {
-		dsn = "postgres:///imgmesh_test?host=/var/run/postgresql"
-	}
+	dsn := testDSN()
 	ctx := context.Background()
 	st, err := store.Open(ctx, dsn)
 	if err != nil {
@@ -1038,10 +1028,7 @@ func TestAdminOverview(t *testing.T) {
 }
 
 func TestUsageStats(t *testing.T) {
-	dsn := os.Getenv("DATABASE_URL")
-	if dsn == "" {
-		dsn = "postgres:///imgmesh_test?host=/var/run/postgresql"
-	}
+	dsn := testDSN()
 	ctx := context.Background()
 	st, err := store.Open(ctx, dsn)
 	if err != nil {
@@ -1152,10 +1139,7 @@ func registerNamed(t *testing.T, client *http.Client, base, device, name string)
 }
 
 func TestAppendCommentsFeedAndRecovery(t *testing.T) {
-	dsn := os.Getenv("DATABASE_URL")
-	if dsn == "" {
-		dsn = "postgres:///imgmesh_test?host=/var/run/postgresql"
-	}
+	dsn := testDSN()
 	ctx := context.Background()
 	st, err := store.Open(ctx, dsn)
 	if err != nil {
@@ -1427,10 +1411,7 @@ func TestAppendCommentsFeedAndRecovery(t *testing.T) {
 }
 
 func TestDesktopCreatesShareWithoutApple(t *testing.T) {
-	dsn := os.Getenv("DATABASE_URL")
-	if dsn == "" {
-		dsn = "postgres:///imgmesh_test?host=/var/run/postgresql"
-	}
+	dsn := testDSN()
 	ctx := context.Background()
 	st, err := store.Open(ctx, dsn)
 	if err != nil {

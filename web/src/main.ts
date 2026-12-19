@@ -39,8 +39,14 @@ import { zipStore } from "./zip";
 const app = document.querySelector<HTMLElement>("#app");
 if (!app) throw new Error("missing app");
 
-const shareId = location.pathname.replace(/\/+$/, "").split("/").pop() ?? "";
-const keyParam = new URLSearchParams(location.hash.replace(/^#/, "")).get("k") ?? "";
+let shareId = "";
+let keyParam = "";
+readRoute();
+
+function readRoute() {
+  shareId = location.pathname.replace(/\/+$/, "").split("/").pop() ?? "";
+  keyParam = new URLSearchParams(location.hash.replace(/^#/, "")).get("k") ?? "";
+}
 
 type Photo = ManifestItem & { preview?: string };
 
@@ -125,6 +131,20 @@ document.addEventListener("keydown", (event) => {
     state.cardOpen = false;
     render();
   }
+});
+
+window.addEventListener("hashchange", () => {
+  readRoute();
+  state.manifest = undefined;
+  state.photos = [];
+  state.active = -1;
+  state.cardOpen = false;
+  state.api = undefined;
+  state.fileKey = undefined;
+  state.shareRaw = undefined;
+  state.activity = null;
+  state.accountError = "";
+  void start();
 });
 
 render();
@@ -704,6 +724,7 @@ function clientLabel(client: string): string {
 }
 
 async function start() {
+  readRoute();
   if (!shareId || !keyParam) {
     state.status = "这个链接里没有密钥。请使用完整链接，井号后面的部分也要保留。";
     render();
@@ -825,11 +846,11 @@ async function openShare() {
     state.fileKey = await derive(master, shareRaw, "imgmesh-file-v1");
     state.shareRaw = shareRaw;
     state.status = `${manifest.items.length} 张照片。点开一张可以看身份证：谁分享了、谁有、保存自谁。`;
-    state.activity = await api.activity();
+    state.activity = await loadActivity();
     await refreshCards();
     render();
     await api.event("view").catch(() => undefined);
-    state.activity = await api.activity();
+    state.activity = await loadActivity();
     await Promise.all(manifest.items.map((item, index) => loadPreview(index, item)));
     render();
     await catchUp();
@@ -844,6 +865,11 @@ async function openShare() {
     state.status = message(err);
     render();
   }
+}
+
+async function loadActivity(): Promise<Activity | null> {
+  if (!state.owner || !state.api) return null;
+  return state.api.activity();
 }
 
 async function refreshCards() {
@@ -1026,7 +1052,7 @@ async function saveOne(index: number) {
   download(new Blob([bytes as BlobPart], { type: item.mime || "application/octet-stream" }), item.name || `photo-${index + 1}`);
   await rememberSaved([item]);
   await state.api?.event("download").catch(() => undefined);
-  state.activity = (await state.api?.activity()) ?? state.activity;
+  state.activity = (await loadActivity()) ?? state.activity;
   state.status = "已开始下载，并记到这张照片的身份证上。";
   render();
 }
@@ -1085,7 +1111,7 @@ async function catchUp() {
   await rememberSaved(fresh);
   storeSaved([...saved, ...fresh.map((photo) => photo.id)]);
   await state.api?.event("download").catch(() => undefined);
-  state.activity = (await state.api?.activity()) ?? state.activity;
+  state.activity = (await loadActivity()) ?? state.activity;
   state.status = `已自动下载 ${fresh.length} 张照片。以后这条链接再增加照片，打开时也会自己下载。`;
   render();
 }
@@ -1281,7 +1307,7 @@ async function saveAll() {
   state.autoSave = true;
   await state.api?.follow(true).catch(() => undefined);
   await state.api?.event("download").catch(() => undefined);
-  state.activity = (await state.api?.activity()) ?? state.activity;
+  state.activity = (await loadActivity()) ?? state.activity;
   state.status = "已开始下载。以后这条链接再增加照片，打开时会自动下载。";
   render();
 }

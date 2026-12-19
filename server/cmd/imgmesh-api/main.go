@@ -6,6 +6,8 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -86,7 +88,7 @@ func load() (config, error) {
 		return config{}, err
 	}
 	quota, _ := strconv.ParseInt(os.Getenv("QUOTA_BYTES"), 10, 64)
-	origins := []string{"https://imgmesh.com", "https://www.imgmesh.com", "http://localhost:5173", "http://localhost:5174", "http://127.0.0.1:5174", "app://imgmesh"}
+	origins := []string{"https://imgmesh.com", "https://www.imgmesh.com", "http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:5174", "http://127.0.0.1:5174", "app://imgmesh"}
 	if extra := os.Getenv("ALLOWED_ORIGINS"); extra != "" {
 		origins = append(origins, strings.Split(extra, ",")...)
 	}
@@ -95,7 +97,7 @@ func load() (config, error) {
 		databaseURL: os.Getenv("DATABASE_URL"),
 		addr:        addr,
 		publicBase:  env("PUBLIC_BASE_URL", "https://imgmesh.com"),
-		blobDir:     env("BLOB_DIR", "/var/lib/imgmesh/blobs"),
+		blobDir:     env("BLOB_DIR", defaultBlobDir()),
 		secret:      secret,
 		audience:    env("APPLE_AUDIENCE", "com.imgmesh.app"),
 		teamID:      os.Getenv("APPLE_TEAM_ID"),
@@ -112,6 +114,15 @@ func load() (config, error) {
 			PathStyle: os.Getenv("S3_ENDPOINT") != "",
 		},
 	}, require(os.Getenv("DATABASE_URL"), "DATABASE_URL")
+}
+
+func defaultBlobDir() string {
+	if runtime.GOOS == "windows" {
+		if base := os.Getenv("LOCALAPPDATA"); base != "" {
+			return filepath.Join(base, "imgmesh", "blobs")
+		}
+	}
+	return "/var/lib/imgmesh/blobs"
 }
 
 func require(value, name string) error {

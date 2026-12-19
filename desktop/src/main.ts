@@ -636,14 +636,14 @@ async function addPhotos(share: LocalShare, files: File[]) {
     objects.push(payload(manifestText, "manifest", manifestPlain.byteLength, blobs.get(manifestText)?.byteLength ?? 0));
     state.status = "正在上传";
     renderStatus();
-    const plans = await reserve(state.account.token, share.id, objects);
+    const plans = await state.api.reserve(objects);
     const uploaded = [];
     for (const plan of plans) {
       const bytes = blobs.get(plan.id);
       if (!bytes) throw new Error("upload_failed");
       uploaded.push(await uploadPlan(plan, bytes));
     }
-    await complete(state.account.token, share.id, uploaded, manifestText, encode(manifestNonce));
+    await state.api.complete(uploaded, manifestText, encode(manifestNonce));
     await state.api.claim(items.slice(state.photos.length).filter((item) => item.sha256).map((item) => ({ sha256: item.sha256 as string, kind: "shared" as const }))).catch(() => undefined);
     state.busy = false;
     state.status = "已经加进原来的链接。";
@@ -697,7 +697,7 @@ async function openShare(share: LocalShare) {
     });
     await refreshCards();
     await opened.api.event("view").catch(() => undefined);
-    state.activity = await opened.api.activity();
+    state.activity = share.role === "sent" ? await opened.api.activity() : null;
     state.status = "";
     render();
     await Promise.all(state.photos.map((item, index) => loadPreview(index, item)));
@@ -744,7 +744,7 @@ async function saveFolder(share: LocalShare) {
     await state.api.claim(state.photos.filter((item) => item.sha256).map((item) => ({ sha256: item.sha256 as string, kind: "saved" as const }))).catch(() => undefined);
     await state.api.event("save").catch(() => undefined);
     await refreshCards();
-    state.activity = await state.api.activity();
+    state.activity = share.role === "sent" ? await state.api.activity() : null;
     render();
   } catch (err) {
     state.error = shareMessage(err);
@@ -752,8 +752,8 @@ async function saveFolder(share: LocalShare) {
   }
 }
 
-async function removeShare(share: LocalShare) {
-  await state.api?.event("remove").catch(() => undefined);
+async function removeShare(share: LocalShare, report = true) {
+  if (report) await state.api?.event("remove").catch(() => undefined);
   state.shares = state.shares.filter((item) => item.id !== share.id);
   saveLibrary();
   if (state.selected === share.id) {
@@ -761,6 +761,7 @@ async function removeShare(share: LocalShare) {
     state.photos = [];
     state.active = -1;
   }
+  if (state.link.includes(`/s/${share.id}`)) state.link = "";
   render();
 }
 
@@ -768,7 +769,7 @@ async function revokeShare(share: LocalShare) {
   if (!state.account) return;
   try {
     await revoke(state.account.token, share.id);
-    await removeShare(share);
+    await removeShare(share, false);
     state.status = "链接已经失效。对方已经保存的照片还在。";
     render();
   } catch (err) {
