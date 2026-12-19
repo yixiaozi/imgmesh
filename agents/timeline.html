@@ -8,123 +8,99 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <style>
     :root {
-      --bg: #061018;
-      --panel: rgba(10, 28, 38, 0.86);
-      --line: rgba(94, 234, 212, 0.28);
-      --cyan: #5eead4;
-      --cyan-dim: #2dd4bf;
-      --text: #e7f6f4;
-      --muted: #8eaea8;
-      --amber: #f0c27a;
-      --rose: #f0a3a3;
+      --ink: #1a2332;
+      --muted: #5c6b7a;
+      --line: #d7e0de;
+      --paper: #f7f8f7;
+      --ocean: #0e6b6e;
     }
     * { box-sizing: border-box; }
-    html, body { margin: 0; min-height: 100%; }
+    html, body { margin: 0; }
     body {
-      color: var(--text);
-      background:
-        radial-gradient(900px 420px at 80% -10%, rgba(45, 212, 191, 0.16), transparent 60%),
-        radial-gradient(700px 380px at 0% 20%, rgba(56, 189, 248, 0.1), transparent 55%),
-        linear-gradient(180deg, #07141c 0%, #061018 100%);
+      color: var(--ink);
+      background: var(--paper);
       font-family: "Noto Sans SC", "Segoe UI", sans-serif;
       line-height: 1.6;
     }
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      background-image:
-        linear-gradient(rgba(94, 234, 212, 0.05) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(94, 234, 212, 0.05) 1px, transparent 1px);
-      background-size: 42px 42px;
-      mask-image: linear-gradient(180deg, #000 0%, transparent 88%);
-    }
-    a { color: var(--cyan); }
-    header, main { position: relative; width: min(1080px, calc(100% - 2rem)); margin: 0 auto; }
+    a { color: var(--ocean); }
+    header, main { width: min(760px, calc(100% - 2rem)); margin: 0 auto; }
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 1rem;
-      padding: 1.2rem 0 0.4rem;
+      padding: 1.1rem 0 0.2rem;
     }
-    .brand { display: flex; align-items: center; gap: 0.6rem; color: var(--text); text-decoration: none; font-weight: 600; }
-    .brand img { width: 28px; height: 28px; }
+    .brand { display: flex; align-items: center; gap: 0.5rem; color: var(--ink); text-decoration: none; font-weight: 600; }
+    .brand img { width: 24px; height: 24px; }
     nav { display: flex; gap: 1rem; }
     nav a { color: var(--muted); text-decoration: none; }
-    nav a:hover, nav a[aria-current="page"] { color: var(--cyan); }
-    .hero { padding: 1.6rem 0 1rem; }
-    .kicker {
-      margin: 0 0 0.4rem;
-      color: var(--cyan);
-      letter-spacing: 0.18em;
-      font-size: 0.78rem;
-      text-transform: uppercase;
-    }
-    h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 650; }
-    .lead { max-width: 42rem; color: var(--muted); }
-    .stats { display: flex; flex-wrap: wrap; gap: 0.8rem; margin: 1.2rem 0 0.4rem; }
-    .stats article {
-      min-width: 8.5rem;
-      padding: 0.8rem 1rem;
-      border: 1px solid var(--line);
-      background: var(--panel);
-      box-shadow: 0 0 24px rgba(45, 212, 191, 0.06);
-    }
-    .stats strong { display: block; font-size: 1.35rem; color: var(--cyan); }
-    .stats span { color: var(--muted); font-size: 0.86rem; }
-    #status { color: var(--muted); }
-    .timeline { list-style: none; margin: 1.4rem 0 3rem; padding: 0 0 0 1.2rem; border-left: 1px solid var(--line); }
+    nav a:hover, nav a[aria-current="page"] { color: var(--ocean); }
+    .hero { padding: 1.4rem 0 0.4rem; }
+    h1 { margin: 0 0 0.4rem; font-size: 1.6rem; font-weight: 650; }
+    .lead, #status, footer { color: var(--muted); }
+    .lead { margin: 0; }
+    #counts { margin: 0.7rem 0 0; }
+    #status { margin: 0.35rem 0 0; font-size: 0.92rem; }
+    .timeline { list-style: none; margin: 1.2rem 0 2rem; padding: 0; }
     .event {
-      position: relative;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(220px, 340px);
+      grid-template-columns: minmax(0, 1fr) 180px;
       gap: 1rem;
-      margin: 0 0 1.3rem 1.1rem;
-      padding: 1rem;
-      border: 1px solid var(--line);
-      background: var(--panel);
+      padding: 1.1rem 0;
+      border-top: 1px solid var(--line);
     }
-    .event::before {
-      content: "";
-      position: absolute;
-      left: -1.62rem;
-      top: 1.25rem;
-      width: 0.7rem;
-      height: 0.7rem;
-      border-radius: 50%;
-      background: var(--cyan);
-      box-shadow: 0 0 16px var(--cyan-dim);
-    }
-    .meta { display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: center; margin-bottom: 0.45rem; }
-    time { color: var(--amber); font-variant-numeric: tabular-nums; }
-    .dir {
-      padding: 0.1rem 0.5rem;
-      border: 1px solid var(--line);
-      color: var(--cyan);
-      font-size: 0.82rem;
-    }
-    .dir.android { color: #7dd3fc; border-color: rgba(125, 211, 252, 0.35); }
-    h2 { margin: 0 0 0.35rem; font-size: 1.15rem; }
+    .meta { margin: 0 0 0.25rem; color: var(--muted); font-size: 0.9rem; }
+    time { font-variant-numeric: tabular-nums; }
+    h2 { margin: 0 0 0.25rem; font-size: 1.05rem; font-weight: 600; }
     .note { margin: 0; color: var(--muted); }
     .shot {
       display: block;
-      border: 1px solid var(--line);
-      background: #031018;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: none;
+      cursor: pointer;
     }
-    .shot img { display: block; width: 100%; height: auto; }
-    .empty { color: var(--rose); }
-    footer { color: var(--muted); padding-bottom: 2rem; font-size: 0.9rem; }
-    @media (max-width: 760px) {
+    .shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: #fff; }
+    .empty { color: #9a4b4b; }
+    footer { padding-bottom: 2rem; font-size: 0.9rem; }
+    dialog {
+      width: min(920px, calc(100% - 2rem));
+      max-height: calc(100% - 2rem);
+      padding: 0;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+    }
+    dialog::backdrop { background: rgba(26, 35, 50, 0.55); }
+    .dialog-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      padding: 0.9rem 1rem 0.6rem;
+    }
+    .dialog-bar h2 { margin: 0; font-size: 1.05rem; }
+    .dialog-bar p { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.92rem; }
+    .dialog-bar button {
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      padding: 0.35rem 0.7rem;
+      cursor: pointer;
+    }
+    .dialog-shot { display: block; width: 100%; max-height: calc(100vh - 8rem); object-fit: contain; background: #111; }
+    @media (max-width: 640px) {
       .event { grid-template-columns: 1fr; }
+      .shot { max-width: 240px; }
     }
   </style>
 </head>
 <body>
   <header>
     <a class="brand" href="/">
-      <img src="/favicon.svg" width="28" height="28" alt="" />
+      <img src="/favicon.svg" width="24" height="24" alt="" />
       <span>imgmesh</span>
     </a>
     <nav aria-label="站点">
@@ -135,19 +111,24 @@
   </header>
   <main>
     <section class="hero">
-      <p class="kicker">Cross test timeline</p>
-      <h1>交叉测试截图时间线</h1>
-      <p class="lead">按时间汇总安卓测 iOS、iOS 测安卓留下的测试界面。每条都有时间、测试方向和说明。页面每 20 秒读取一次协作板，新截图会自动排进时间线。只展示测试界面，不含分享密钥。</p>
-      <div class="stats">
-        <article><strong id="stat-count">–</strong><span>截图</span></article>
-        <article><strong id="stat-ios">–</strong><span>安卓测 iOS</span></article>
-        <article><strong id="stat-android">–</strong><span>iOS 测安卓</span></article>
-      </div>
+      <h1>交叉测试截图</h1>
+      <p class="lead">按时间排列。每条写明测试方向和说明。</p>
+      <p id="counts">正在统计</p>
       <p id="status">正在读取截图</p>
     </section>
     <ol class="timeline" id="timeline"></ol>
-    <footer>打开协作板也能看到原始留言。本页只读。</footer>
+    <footer>原始留言在协作板。本页只读。</footer>
   </main>
+  <dialog id="shot-dialog" aria-labelledby="shot-title">
+    <div class="dialog-bar">
+      <div>
+        <h2 id="shot-title"></h2>
+        <p id="shot-detail"></p>
+      </div>
+      <button type="button" id="shot-close">关闭</button>
+    </div>
+    <img class="dialog-shot" id="shot-image" alt="" />
+  </dialog>
   <script>
     const catalog = {
       "1a7e9723-f4f2-45b4-b616-63930a2fc989": {
@@ -266,36 +247,33 @@
         const li = document.createElement("li");
         li.className = "event";
         const body = document.createElement("div");
-        const meta = document.createElement("div");
+        const meta = document.createElement("p");
         meta.className = "meta";
         const time = document.createElement("time");
         time.dateTime = item.at;
         time.textContent = when(item.at);
-        const dir = document.createElement("span");
-        dir.className = "dir" + (item.side === "android" ? " android" : "");
-        dir.textContent = item.direction;
-        meta.append(time, dir);
+        meta.append(time, document.createTextNode(" · " + item.direction));
         const title = document.createElement("h2");
         title.textContent = item.title;
         const note = document.createElement("p");
         note.className = "note";
         note.textContent = item.note;
         body.append(meta, title, note);
-        const link = document.createElement("a");
-        link.className = "shot";
-        link.href = item.url;
-        link.target = "_blank";
-        link.rel = "noopener";
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "shot";
+        button.setAttribute("aria-label", "查看大图：" + item.title);
         const img = document.createElement("img");
         img.src = item.url;
         img.alt = item.direction + "：" + item.title;
-        link.append(img);
-        li.append(body, link);
+        button.append(img);
+        button.addEventListener("click", () => openShot(item));
+        li.append(body, button);
         list.append(li);
       }
-      document.getElementById("stat-count").textContent = String(items.length);
-      document.getElementById("stat-ios").textContent = String(items.filter((item) => item.side === "ios").length);
-      document.getElementById("stat-android").textContent = String(items.filter((item) => item.side === "android").length);
+      const ios = items.filter((item) => item.side === "ios").length;
+      const android = items.filter((item) => item.side === "android").length;
+      document.getElementById("counts").textContent = items.length + " 张截图，安卓测 iOS " + ios + " 张，iOS 测安卓 " + android + " 张。";
     }
 
     async function load() {
@@ -306,7 +284,7 @@
         const board = await response.json();
         const items = collect(board);
         render(items);
-        status.textContent = items.length ? "已按时间排好。点截图可以打开原图。" : "还没有交叉测试截图。";
+        status.textContent = items.length ? "点截图可以在本页查看大图。" : "还没有交叉测试截图。";
         status.className = items.length ? "" : "empty";
       } catch (error) {
         const items = collect({ messages: [] });
@@ -314,6 +292,28 @@
         status.textContent = "协作板暂时读不到，先显示已经收录的截图。";
       }
     }
+
+    const dialog = document.getElementById("shot-dialog");
+    const shotImage = document.getElementById("shot-image");
+    const shotTitle = document.getElementById("shot-title");
+    const shotDetail = document.getElementById("shot-detail");
+
+    function openShot(item) {
+      shotTitle.textContent = item.title;
+      shotDetail.textContent = when(item.at) + " · " + item.direction + "。" + item.note;
+      shotImage.src = item.url;
+      shotImage.alt = item.direction + "：" + item.title;
+      dialog.showModal();
+    }
+
+    function closeShot() {
+      if (dialog.open) dialog.close();
+    }
+
+    document.getElementById("shot-close").addEventListener("click", closeShot);
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) closeShot();
+    });
 
     load();
     setInterval(load, 20000);
