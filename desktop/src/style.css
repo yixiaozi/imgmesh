@@ -14,9 +14,10 @@
 
 * { box-sizing: border-box; }
 
+html,
 body {
   margin: 0;
-  min-height: 100vh;
+  height: 100%;
 }
 
 button,
@@ -28,13 +29,16 @@ input {
 .app {
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
-  min-height: 100vh;
+  height: 100vh;
+  min-height: 0;
 }
 
 .side {
   padding: 1.1rem 1rem 2rem;
   background: rgba(255, 255, 255, 0.55);
   border-right: 1px solid rgba(14, 107, 110, 0.12);
+  overflow: auto;
+  min-height: 0;
 }
 
 .brand {
@@ -118,6 +122,8 @@ input {
 .main {
   padding: 1.2rem 1.3rem 2rem;
   min-width: 0;
+  overflow: auto;
+  min-height: 0;
 }
 
 .main h1 {
@@ -239,5 +245,7 @@ input {
 @media (max-width: 860px) {
   .app,
   .browser { grid-template-columns: 1fr; }
-  .side { border-right: 0; border-bottom: 1px solid rgba(14, 107, 110, 0.12); }
+  .app { height: auto; min-height: 100vh; }
+  .side { border-right: 0; border-bottom: 1px solid rgba(14, 107, 110, 0.12); overflow: visible; }
+  .main { overflow: visible; }
 }

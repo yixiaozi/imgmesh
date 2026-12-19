@@ -32,6 +32,7 @@ import {
   type PublicUser,
   type UploadPlan,
 } from "./api";
+import { heicJPEG } from "./heic";
 
 type LocalShare = {
   id: string;
@@ -248,8 +249,21 @@ function renderMain() {
   const actions = main.querySelector(".actions")!;
   const save = button("保存到文件夹", () => void saveFolder(share));
   save.classList.add("btn-primary");
-  actions.append(save, button("从这台电脑移除", () => void removeShare(share)));
+  const add = button("添加照片", () => document.querySelector<HTMLInputElement>("#add-files")?.click());
+  actions.append(save, add, button("从这台电脑移除", () => void removeShare(share)));
   if (share.role === "sent") actions.append(button("撤销链接", () => void revokeShare(share)));
+  const adder = document.createElement("input");
+  adder.id = "add-files";
+  adder.type = "file";
+  adder.accept = "image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif";
+  adder.multiple = true;
+  adder.hidden = true;
+  adder.addEventListener("change", () => {
+    const files = Array.from(adder.files ?? []);
+    adder.value = "";
+    void addPhotos(share, files);
+  });
+  actions.append(adder);
   const grid = main.querySelector<HTMLElement>("#grid")!;
   state.photos.forEach((photo, index) => {
     const tile = document.createElement("button");
@@ -551,6 +565,97 @@ async function sendPhotos(files: File[], title: string) {
   }
 }
 
+async function addPhotos(share: LocalShare, files: File[]) {
+  if (!state.account || !state.fileKey || !state.shareRaw || !state.api || state.busy || !files.length) return;
+  if (state.photos.length + files.length > 200) {
+    state.error = "一条链接最多 200 张。";
+    render();
+    return;
+  }
+  state.busy = true;
+  state.error = "";
+  state.status = "正在把照片加进原来的链接";
+  render();
+  try {
+    const items: ManifestItem[] = state.photos.map((photo) => ({
+      id: photo.id,
+      name: photo.name,
+      mime: photo.mime,
+      bytes: photo.bytes,
+      nonce: photo.nonce,
+      sha256: photo.sha256,
+      thumb: photo.thumb,
+    }));
+    const blobs = new Map<string, Uint8Array>();
+    let total = items.reduce((sum, item) => sum + item.bytes, 0);
+    for (const [index, file] of files.entries()) {
+      state.status = `正在加密新增照片 ${index + 1}/${files.length}`;
+      renderStatus();
+      const plain = new Uint8Array(await file.arrayBuffer());
+      if (plain.byteLength > 50 * 1024 * 1024) throw new Error("too_large");
+      total += plain.byteLength;
+      if (total > 2 * 1024 * 1024 * 1024) throw new Error("too_large");
+      const mime = mimeOf(file);
+      const objectID = randomBytes(16);
+      const nonce = randomBytes(12);
+      const objectText = encode(objectID);
+      blobs.set(objectText, await encrypt(state.fileKey, nonce, aad(state.shareRaw, objectID), plain));
+      const thumbPlain = await thumbnail(plain, mime);
+      let thumb: ManifestItem["thumb"];
+      if (thumbPlain) {
+        const thumbID = randomBytes(16);
+        const thumbNonce = randomBytes(12);
+        const thumbText = encode(thumbID);
+        blobs.set(thumbText, await encrypt(state.fileKey, thumbNonce, aad(state.shareRaw, thumbID), thumbPlain));
+        thumb = { id: thumbText, bytes: thumbPlain.byteLength, nonce: encode(thumbNonce) };
+      }
+      items.push({
+        id: objectText,
+        name: file.name,
+        mime,
+        bytes: plain.byteLength,
+        nonce: encode(nonce),
+        sha256: await sha256(plain),
+        thumb,
+      });
+    }
+    const title = state.shares.find((item) => item.id === share.id)?.title || share.title;
+    const manifest = { v: 1, title, items };
+    const manifestPlain = new TextEncoder().encode(JSON.stringify(manifest));
+    const manifestID = randomBytes(16);
+    const manifestNonce = randomBytes(12);
+    const manifestText = encode(manifestID);
+    const master = decode(share.masterKey);
+    const manifestKey = await derive(master, state.shareRaw, "imgmesh-manifest-v1");
+    blobs.set(manifestText, await encrypt(manifestKey, manifestNonce, aad(state.shareRaw, manifestID), manifestPlain));
+    const objects = [];
+    for (const item of items.slice(state.photos.length)) {
+      objects.push(payload(item.id, "original", item.bytes, blobs.get(item.id)?.byteLength ?? 0));
+      if (item.thumb) objects.push(payload(item.thumb.id, "thumb", item.thumb.bytes, blobs.get(item.thumb.id)?.byteLength ?? 0));
+    }
+    objects.push(payload(manifestText, "manifest", manifestPlain.byteLength, blobs.get(manifestText)?.byteLength ?? 0));
+    state.status = "正在上传";
+    renderStatus();
+    const plans = await reserve(state.account.token, share.id, objects);
+    const uploaded = [];
+    for (const plan of plans) {
+      const bytes = blobs.get(plan.id);
+      if (!bytes) throw new Error("upload_failed");
+      uploaded.push(await uploadPlan(plan, bytes));
+    }
+    await complete(state.account.token, share.id, uploaded, manifestText, encode(manifestNonce));
+    await state.api.claim(items.slice(state.photos.length).filter((item) => item.sha256).map((item) => ({ sha256: item.sha256 as string, kind: "shared" as const }))).catch(() => undefined);
+    state.busy = false;
+    state.status = "已经加进原来的链接。";
+    await openShare(share);
+  } catch (err) {
+    state.busy = false;
+    state.status = "";
+    state.error = shareMessage(err);
+    render();
+  }
+}
+
 function acceptLink(text: string) {
   const parsed = parseShare(text);
   if (!parsed) {
@@ -558,11 +663,14 @@ function acceptLink(text: string) {
     render();
     return;
   }
-  if (!state.shares.some((share) => share.id === parsed.id)) {
-    remember({ id: parsed.id, masterKey: parsed.key, title: "收到的照片", role: "received", photoCount: 0 });
-  }
-  const share = state.shares.find((item) => item.id === parsed.id);
-  if (share) void openShare(share);
+  const share = state.shares.find((item) => item.id === parsed.id) ?? {
+    id: parsed.id,
+    masterKey: parsed.key,
+    title: "收到的照片",
+    role: "received" as const,
+    photoCount: 0,
+  };
+  void openShare(share);
 }
 
 async function openShare(share: LocalShare) {
@@ -580,12 +688,13 @@ async function openShare(share: LocalShare) {
     state.fileKey = opened.fileKey;
     state.shareRaw = opened.shareRaw;
     state.photos = opened.manifest.items.map((item) => ({ ...item }));
-    const current = state.shares.find((item) => item.id === share.id);
-    if (current) {
-      current.title = opened.manifest.title || current.title;
-      current.photoCount = state.photos.length;
-      saveLibrary();
-    }
+    remember({
+      id: share.id,
+      masterKey: share.masterKey,
+      title: opened.manifest.title || share.title,
+      role: share.role,
+      photoCount: state.photos.length,
+    });
     await refreshCards();
     await opened.api.event("view").catch(() => undefined);
     state.activity = await opened.api.activity();
@@ -598,6 +707,13 @@ async function openShare(share: LocalShare) {
       localStorage.removeItem("imgmesh-desktop-account");
       state.account = null;
     }
+    state.selected = "";
+    state.photos = [];
+    state.active = -1;
+    state.activity = null;
+    state.api = undefined;
+    state.fileKey = undefined;
+    state.shareRaw = undefined;
     state.status = "";
     state.error = shareMessage(err);
     render();
@@ -668,13 +784,32 @@ async function step(delta: number) {
   await showOriginal(state.active);
 }
 
+async function previewURL(bytes: Uint8Array, mime: string): Promise<string | null> {
+  let preview = bytes;
+  let type = mime || "application/octet-stream";
+  if (mime === "image/heic" || mime === "image/heif") {
+    const jpeg = await heicJPEG(bytes);
+    if (!jpeg) return null;
+    preview = jpeg;
+    type = "image/jpeg";
+  }
+  return URL.createObjectURL(new Blob([preview as BlobPart], { type }));
+}
+
 async function showOriginal(index: number) {
   const item = state.photos[index];
-  if (!item || item.mime === "image/heic" || item.mime === "image/heif") return;
+  if (!item) return;
   try {
     const bytes = await originalBytes(item);
     item.sha256 = await sha256(bytes);
-    item.preview = URL.createObjectURL(new Blob([bytes as BlobPart], { type: item.mime }));
+    const url = await previewURL(bytes, item.mime);
+    if (!url) {
+      state.error = `${item.name || "这张 HEIC"} 解不开，仍可保存原文件。`;
+      await refreshCards();
+      render();
+      return;
+    }
+    item.preview = url;
     await refreshCards();
     if (state.active === index) render();
   } catch {
@@ -684,11 +819,17 @@ async function showOriginal(index: number) {
 }
 
 async function loadPreview(index: number, item: ManifestItem) {
-  if (!item.thumb || !state.fileKey || !state.shareRaw || !state.api) return;
+  if (!state.fileKey || !state.shareRaw || !state.api) return;
   try {
-    const url = await state.api.objectURL(item.thumb.id);
-    const bytes = await decrypt(state.fileKey, decode(item.thumb.nonce), aad(state.shareRaw, decode(item.thumb.id)), await fetchCiphertext(url));
-    state.photos[index].preview = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "image/jpeg" }));
+    if (item.thumb) {
+      const url = await state.api.objectURL(item.thumb.id);
+      const bytes = await decrypt(state.fileKey, decode(item.thumb.nonce), aad(state.shareRaw, decode(item.thumb.id)), await fetchCiphertext(url));
+      state.photos[index].preview = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "image/jpeg" }));
+      return;
+    }
+    if (item.mime !== "image/heic" && item.mime !== "image/heif") return;
+    const preview = await previewURL(await originalBytes(item), item.mime);
+    if (preview) state.photos[index].preview = preview;
   } catch {
     /* 缩略图打不开时仍可保存原图 */
   }
@@ -723,9 +864,16 @@ async function uploadPlan(plan: UploadPlan, payload: Uint8Array) {
 }
 
 async function thumbnail(bytes: Uint8Array, mime: string): Promise<Uint8Array | null> {
-  if (mime === "image/heic" || mime === "image/heif") return null;
+  let source = bytes;
+  let type = mime;
+  if (mime === "image/heic" || mime === "image/heif") {
+    const jpeg = await heicJPEG(bytes);
+    if (!jpeg) return null;
+    source = jpeg;
+    type = "image/jpeg";
+  }
   try {
-    const bitmap = await createImageBitmap(new Blob([bytes as BlobPart], { type: mime }));
+    const bitmap = await createImageBitmap(new Blob([source as BlobPart], { type }));
     const scale = Math.min(1, 480 / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
