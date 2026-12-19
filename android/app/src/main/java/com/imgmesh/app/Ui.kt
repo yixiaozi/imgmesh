@@ -1,7 +1,6 @@
 package com.imgmesh.app
 
 import android.content.Intent
-import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
@@ -56,7 +55,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlin.math.max
 
 private val Ocean = Color(0xFF0E6B6E)
 private val Ink = Color(0xFF1A2332)
@@ -272,11 +270,7 @@ private fun PhotoImage(bytes: ByteArray?, modifier: Modifier) {
 }
 
 private fun decodePreview(bytes: ByteArray) = try {
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-    var sample = 1
-    while (bounds.outWidth > 0 && max(bounds.outWidth, bounds.outHeight) / sample > 1600) sample *= 2
-    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
+    decodeBitmap(bytes, 1600)?.asImageBitmap()
 } catch (_: Exception) {
     null
 }

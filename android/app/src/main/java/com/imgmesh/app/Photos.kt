@@ -4,11 +4,13 @@ import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import java.io.ByteArrayOutputStream
+import java.io.File
 import kotlin.math.max
 import kotlin.math.min
 
@@ -29,14 +31,45 @@ fun loadPhoto(context: Context, uri: Uri, index: Int): PickedPhoto {
     }
 }
 
-fun thumbnail(data: ByteArray): ByteArray? {
+fun decodeBitmap(data: ByteArray, maxEdge: Int): Bitmap? {
+    decodeWithBitmapFactory(data, maxEdge)?.let { return it }
+    return decodeWithImageDecoder(data, maxEdge)
+}
+
+private fun decodeWithBitmapFactory(data: ByteArray, maxEdge: Int): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
     var sample = 1
-    while (max(bounds.outWidth, bounds.outHeight) / sample > 960) sample *= 2
-    val decoded = BitmapFactory.decodeByteArray(data, 0, data.size, BitmapFactory.Options().apply { inSampleSize = sample })
-        ?: return null
+    while (max(bounds.outWidth, bounds.outHeight) / sample > maxEdge) sample *= 2
+    return BitmapFactory.decodeByteArray(data, 0, data.size, BitmapFactory.Options().apply { inSampleSize = sample })
+}
+
+private fun decodeWithImageDecoder(data: ByteArray, maxEdge: Int): Bitmap? {
+    val tmp = File.createTempFile("imgmesh-decode", ".img")
+    return try {
+        tmp.writeBytes(data)
+        ImageDecoder.decodeBitmap(ImageDecoder.createSource(tmp)) { decoder, info, _ ->
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            decoder.isMutableRequired = true
+            val longEdge = max(info.size.width, info.size.height)
+            if (longEdge > maxEdge && longEdge > 0) {
+                val scale = maxEdge.toFloat() / longEdge.toFloat()
+                decoder.setTargetSize(
+                    (info.size.width * scale).toInt().coerceAtLeast(1),
+                    (info.size.height * scale).toInt().coerceAtLeast(1),
+                )
+            }
+        }
+    } catch (_: Exception) {
+        null
+    } finally {
+        tmp.delete()
+    }
+}
+
+fun thumbnail(data: ByteArray): ByteArray? {
+    val decoded = decodeBitmap(data, 960) ?: return null
     val longEdge = max(decoded.width, decoded.height).toFloat()
     val scale = min(1f, 480f / longEdge)
     val width = (decoded.width * scale).toInt().coerceAtLeast(1)

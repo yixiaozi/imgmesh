@@ -341,6 +341,18 @@ class MeshModel(app: Application) : AndroidViewModel(app) {
                         )
                     }
                 }
+                if (preview == null) {
+                    runCatching {
+                        val cipher = api.download(api.objectUrl(session.token, share.id, item.getString("id"), access))
+                        val bytes = Seal.decrypt(
+                            fileKey,
+                            Seal.decode(item.getString("nonce")),
+                            Seal.aad(shareId, Seal.decode(item.getString("id"))),
+                            cipher,
+                        )
+                        preview = thumbnail(bytes) ?: bytes
+                    }
+                }
                 photos += GalleryPhoto(
                     id = item.getString("id"),
                     name = item.optString("name", "照片"),
@@ -580,7 +592,6 @@ class MeshModel(app: Application) : AndroidViewModel(app) {
         val session = state.value.session ?: return
         val share = state.value.openShare ?: return
         val photo = state.value.gallery.getOrNull(index) ?: return
-        if (photo.mime == "image/heic" || photo.mime == "image/heif") return
         viewModelScope.launch(Dispatchers.IO) {
             runCatching {
                 val bytes = original(session, share, photo)
