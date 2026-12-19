@@ -191,6 +191,12 @@ body {
   grid-column: 1 / -1;
 }
 
+.profile > p,
+.profile > .btn,
+.profile > .recovery-code {
+  grid-column: 1 / -1;
+}
+
 .profile label,
 .find label,
 .account label,

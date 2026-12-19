@@ -588,7 +588,7 @@ async function openShare(share: LocalShare) {
     }
     await refreshCards();
     await opened.api.event("view").catch(() => undefined);
-    state.activity = await opened.api.activity();
+    state.activity = share.role === "sent" ? await opened.api.activity() : null;
     state.status = "";
     render();
     await Promise.all(state.photos.map((item, index) => loadPreview(index, item)));
@@ -628,7 +628,7 @@ async function saveFolder(share: LocalShare) {
     await state.api.claim(state.photos.filter((item) => item.sha256).map((item) => ({ sha256: item.sha256 as string, kind: "saved" as const }))).catch(() => undefined);
     await state.api.event("save").catch(() => undefined);
     await refreshCards();
-    state.activity = await state.api.activity();
+    state.activity = share.role === "sent" ? await state.api.activity() : null;
     render();
   } catch (err) {
     state.error = shareMessage(err);
