@@ -636,8 +636,8 @@ async function saveFolder(share: LocalShare) {
   }
 }
 
-async function removeShare(share: LocalShare) {
-  await state.api?.event("remove").catch(() => undefined);
+async function removeShare(share: LocalShare, report = true) {
+  if (report) await state.api?.event("remove").catch(() => undefined);
   state.shares = state.shares.filter((item) => item.id !== share.id);
   saveLibrary();
   if (state.selected === share.id) {
@@ -645,6 +645,7 @@ async function removeShare(share: LocalShare) {
     state.photos = [];
     state.active = -1;
   }
+  if (state.link.includes(`/s/${share.id}`)) state.link = "";
   render();
 }
 
@@ -652,7 +653,7 @@ async function revokeShare(share: LocalShare) {
   if (!state.account) return;
   try {
     await revoke(state.account.token, share.id);
-    await removeShare(share);
+    await removeShare(share, false);
     state.status = "链接已经失效。对方已经保存的照片还在。";
     render();
   } catch (err) {
