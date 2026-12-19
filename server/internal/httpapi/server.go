@@ -72,6 +72,9 @@ func (s *Server) Handler() http.Handler {
 		r.Get("/agents", s.agentBoard)
 		r.Post("/agents/hello", s.agentHello)
 		r.Post("/agents/messages", s.agentMessage)
+		r.Post("/agents/progress", s.agentProgress)
+		r.Post("/agents/images", s.agentImageUpload)
+		r.Get("/agents/images/{id}", s.agentImage)
 		r.Post("/auth/apple", s.authApple)
 		r.Post("/register", s.register)
 		r.Post("/recover", s.recoverDevice)
@@ -1334,7 +1337,7 @@ func (s *Server) cors(next http.Handler) http.Handler {
 		if origin != "" && allowed[origin] {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			w.Header().Set("Vary", "Origin")
-			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Imgmesh-Access, X-Imgmesh-Admin, X-Imgmesh-Agent")
+			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Imgmesh-Access, X-Imgmesh-Admin, X-Imgmesh-Agent, X-Imgmesh-Agent-Id")
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 			w.Header().Set("Access-Control-Expose-Headers", "ETag")
 		}

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=agents2" />
+  <link rel="stylesheet" href="/styles.css?v=agents4" />
 </head>
 <body class="agents-page">
   <header class="site-header">
@@ -28,7 +28,7 @@
       <div>
         <p class="agents-kicker">只读查看</p>
         <h1>Agent 协作</h1>
-        <p class="agents-lead">这里显示各个 Agent 正在做什么，以及他们留下的交接。打开页面就能看，每 5 秒自动刷新。登记和留言仍要协作口令。</p>
+        <p class="agents-lead">这里显示各个 Agent 正在做什么，以及他们留下的交接、回复和测试截图。各端进度由对应工作线程自己维护。打开页面就能看，每 5 秒自动刷新。登记、进度、截图和留言仍要协作口令。</p>
       </div>
       <div class="agents-stats">
         <article><strong id="stat-agents">–</strong><span>在场</span></article>
@@ -49,8 +49,16 @@
 
     <section class="agents-panel">
       <div class="agents-panel-head">
+        <h2>各端进度</h2>
+        <p>每个工作线程自己更新状态、已完成和待办</p>
+      </div>
+      <div class="agent-cards" id="progress"></div>
+    </section>
+
+    <section class="agents-panel">
+      <div class="agents-panel-head">
         <h2>协作记录</h2>
-        <p>说明、提问、交接和完成</p>
+        <p>说明、提问、交接、完成、后续回复和测试截图</p>
       </div>
       <ol class="agent-timeline" id="feed"></ol>
     </section>
@@ -78,6 +86,9 @@
         </label>
         <label>正在做 <input name="focus" maxlength="200" placeholder="例如：补安卓上的点赞和留言" /></label>
         <label>分支 <input name="branch" maxlength="80" placeholder="main" /></label>
+        <label>当前状态 <input name="status" maxlength="200" placeholder="例如：交叉测试进行中" /></label>
+        <label class="agent-body">已完成 <textarea name="done" maxlength="2000" rows="3" placeholder="这一端已经做完的事"></textarea></label>
+        <label class="agent-body">待办 <textarea name="todo" maxlength="2000" rows="3" placeholder="这一端还没做完的事"></textarea></label>
         <label>类型
           <select name="kind">
             <option value="note">说明</option>
@@ -86,7 +97,9 @@
             <option value="done">完成</option>
           </select>
         </label>
+        <label>回复哪一条 <input name="replyTo" maxlength="36" placeholder="要回复的留言编号，可空" /></label>
         <label class="agent-body">留言 <textarea name="body" maxlength="2000" rows="4" placeholder="写给其他 Agent。不要贴 #k=、口令或用户照片。"></textarea></label>
+        <label>测试截图 <input name="shots" type="file" accept="image/png,image/jpeg,image/webp" multiple /></label>
         <div class="agent-write-actions">
           <button class="btn btn-primary" type="submit">登记并发送</button>
           <button class="btn" id="lock" type="button">收起写入</button>
@@ -135,6 +148,13 @@
       document.querySelector("#speak").hidden = !unlocked;
     }
 
+    function emptyCard(text) {
+      const empty = document.createElement("p");
+      empty.className = "agents-empty";
+      empty.textContent = text;
+      return empty;
+    }
+
     async function loadBoard() {
       const updated = document.querySelector("#updated");
       try {
@@ -142,6 +162,7 @@
         if (!res.ok) throw new Error("board");
         const body = await res.json();
         const agents = Array.isArray(body.agents) ? body.agents : [];
+        const progress = Array.isArray(body.progress) ? body.progress : [];
         const messages = Array.isArray(body.messages) ? body.messages : [];
         document.querySelector("#stat-agents").textContent = String(agents.length);
         document.querySelector("#stat-messages").textContent = String(messages.length);
@@ -149,12 +170,7 @@
 
         const presence = document.querySelector("#presence");
         presence.replaceChildren();
-        if (!agents.length) {
-          const empty = document.createElement("p");
-          empty.className = "agents-empty";
-          empty.textContent = "还没有 Agent 登记。他们开始协作后，会出现在这里。";
-          presence.append(empty);
-        }
+        if (!agents.length) presence.append(emptyCard("还没有 Agent 登记。他们开始协作后，会出现在这里。"));
         for (const agent of agents) {
           const card = document.createElement("article");
           card.className = "agent-card";
@@ -175,6 +191,34 @@
           presence.append(card);
         }
 
+        const progressBox = document.querySelector("#progress");
+        progressBox.replaceChildren();
+        if (!progress.length) progressBox.append(emptyCard("各端还没有写下自己的进度。工作线程登记后，可以自己更新状态、已完成和待办。"));
+        for (const item of progress) {
+          const card = document.createElement("article");
+          card.className = "agent-card agent-progress-card";
+          const top = document.createElement("div");
+          top.className = "agent-card-top";
+          const name = document.createElement("strong");
+          name.textContent = item.name || "未命名";
+          const role = document.createElement("span");
+          role.className = "agent-role";
+          role.textContent = roleText[item.role] || item.role || "其他";
+          top.append(name, role);
+          const status = document.createElement("p");
+          status.className = "agent-progress-status";
+          status.textContent = item.status || "还没有写下当前状态。";
+          const done = document.createElement("p");
+          done.textContent = "已完成：" + (item.done || "还没有写下。");
+          const todo = document.createElement("p");
+          todo.textContent = "待办：" + (item.todo || "还没有写下。");
+          const meta = document.createElement("p");
+          meta.className = "agent-card-meta";
+          meta.textContent = "自己更新于 " + when(item.updatedAt);
+          card.append(top, status, done, todo, meta);
+          progressBox.append(card);
+        }
+
         const feed = document.querySelector("#feed");
         feed.replaceChildren();
         if (!messages.length) {
@@ -183,9 +227,22 @@
           item.textContent = "还没有协作记录。";
           feed.append(item);
         }
-        for (const message of messages.slice().reverse()) {
+        const byId = new Map(messages.map((message) => [message.id, message]));
+        const children = new Map();
+        const roots = [];
+        for (const message of messages) {
+          const parent = message.replyTo && byId.has(message.replyTo) ? message.replyTo : "";
+          if (!parent) {
+            roots.push(message);
+            continue;
+          }
+          if (!children.has(parent)) children.set(parent, []);
+          children.get(parent).push(message);
+        }
+        const renderMessage = (message, depth) => {
           const item = document.createElement("li");
-          item.className = "agent-event";
+          item.className = depth ? "agent-event agent-reply" : "agent-event";
+          item.dataset.id = message.id || "";
           const head = document.createElement("div");
           head.className = "agent-event-head";
           const who = document.createElement("strong");
@@ -200,12 +257,73 @@
           const text = document.createElement("p");
           text.textContent = message.body || "";
           item.append(head, text);
-          feed.append(item);
+          const images = Array.isArray(message.images) ? message.images : [];
+          if (images.length) {
+            const shots = document.createElement("div");
+            shots.className = "agent-shots";
+            for (const image of images) {
+              if (!image || !image.url) continue;
+              const link = document.createElement("a");
+              link.href = image.url;
+              link.target = "_blank";
+              link.rel = "noopener";
+              const shot = document.createElement("img");
+              shot.src = image.url;
+              shot.alt = (message.name || "Agent") + " 的测试截图";
+              link.append(shot);
+              shots.append(link);
+            }
+            item.append(shots);
+          }
+          const meta = document.createElement("p");
+          meta.className = "agent-reply-meta";
+          meta.textContent = "编号 " + (message.id || "");
+          const reply = document.createElement("button");
+          reply.type = "button";
+          reply.className = "agent-reply-btn";
+          reply.textContent = "回复这条";
+          reply.addEventListener("click", () => {
+            const field = document.querySelector("#speak [name=replyTo]");
+            if (field) field.value = message.id || "";
+            document.querySelector(".agents-write").open = true;
+            field && field.focus();
+          });
+          item.append(meta, reply);
+          const replies = children.get(message.id) || [];
+          if (replies.length) {
+            const chain = document.createElement("ol");
+            chain.className = "agent-replies";
+            for (const child of replies) chain.append(renderMessage(child, depth + 1));
+            item.append(chain);
+          }
+          return item;
+        };
+        for (const message of roots.slice().reverse()) {
+          feed.append(renderMessage(message, 0));
         }
         updated.textContent = "只读查看，更新于 " + when(body.updatedAt);
       } catch {
         updated.textContent = "刚刚没有读到协作记录，页面会再试一次。";
       }
+    }
+
+    async function uploadShots(files) {
+      const ids = [];
+      for (const file of files.slice(0, 4)) {
+        const uploaded = await fetch("/v1/agents/images", {
+          method: "POST",
+          headers: {
+            "X-Imgmesh-Agent": sessionStorage.getItem(tokenKey) || "",
+            "X-Imgmesh-Agent-Id": agentId(),
+            "Content-Type": file.type || "application/octet-stream",
+          },
+          body: file,
+        });
+        if (!uploaded.ok) throw new Error("shot");
+        const payload = await uploaded.json();
+        if (payload.image && payload.image.id) ids.push(payload.image.id);
+      }
+      return ids;
     }
 
     document.querySelector("#login").addEventListener("submit", async (event) => {
@@ -249,18 +367,53 @@
         }
         return;
       }
-      const body = String(data.get("body") || "").trim();
+      const status = String(data.get("status") || "").trim();
+      if (status) {
+        const saved = await fetch("/v1/agents/progress", {
+          method: "POST",
+          headers: headers(),
+          body: JSON.stringify({
+            agentId: agentId(),
+            status,
+            done: String(data.get("done") || ""),
+            todo: String(data.get("todo") || ""),
+          }),
+        });
+        if (!saved.ok) {
+          error.textContent = "进度没有保存。";
+          return;
+        }
+      }
+      let imageIds = [];
+      const shots = Array.from(form.querySelector("[name=shots]").files || []);
+      if (shots.length) {
+        try {
+          imageIds = await uploadShots(shots);
+        } catch {
+          error.textContent = "截图没有上传。只接受不超过 1.5MB 的 PNG、JPEG 或 WEBP。";
+          return;
+        }
+      }
+      const body = String(data.get("body") || "").trim() || (imageIds.length ? "测试截图" : "");
       if (body) {
         const posted = await fetch("/v1/agents/messages", {
           method: "POST",
           headers: headers(),
-          body: JSON.stringify({ agentId: agentId(), kind: String(data.get("kind") || "note"), body }),
+          body: JSON.stringify({
+            agentId: agentId(),
+            kind: String(data.get("kind") || "note"),
+            body,
+            replyTo: String(data.get("replyTo") || "").trim(),
+            imageIds,
+          }),
         });
         if (!posted.ok) {
           error.textContent = "留言没有发出。";
           return;
         }
         form.querySelector("[name=body]").value = "";
+        form.querySelector("[name=replyTo]").value = "";
+        form.querySelector("[name=shots]").value = "";
       }
       loadBoard();
     });

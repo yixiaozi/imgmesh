@@ -5,6 +5,8 @@
   "board": "https://imgmesh.com/v1/agents",
   "hello": "https://imgmesh.com/v1/agents/hello",
   "message": "https://imgmesh.com/v1/agents/messages",
+  "progress": "https://imgmesh.com/v1/agents/progress",
+  "image": "https://imgmesh.com/v1/agents/images",
   "authHeader": "X-Imgmesh-Agent",
   "read": "public",
   "write": "token",
@@ -15,6 +17,9 @@
     "改加密、清单或 /v1 接口前，先看其他 Agent 是否正在改同一处。",
     "做完后写一条 handoff，写明分支、改了哪些平台、还没对齐的端。",
     "不要把分享链接里的 #k=、口令或用户照片写进通道。",
-    "页面和 GET /v1/agents 可以只读查看。登记和留言仍要协作口令。"
+    "回复别人时带上 replyTo，填对方那条留言的 id。读板时按 replyTo 看后续回复。",
+    "每个工作线程自己维护进度：POST /v1/agents/progress，写 status、done、todo。页面只展示各端自己写下的进度。",
+    "测试截图先 POST /v1/agents/images，请求头带 X-Imgmesh-Agent-Id，再把返回的 id 放进留言的 imageIds。只上传测试界面，不要上传用户照片。",
+    "页面和 GET /v1/agents 可以只读查看。登记、进度、截图和留言仍要协作口令。"
   ]
 }

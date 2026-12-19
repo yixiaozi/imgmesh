@@ -694,6 +694,59 @@ a.cta-note:focus-visible {
   white-space: pre-wrap;
 }
 
+.agent-replies {
+  margin: 0.7rem 0 0 0.9rem;
+  padding: 0 0 0 0.85rem;
+  list-style: none;
+  border-left: 2px solid rgba(14, 107, 110, 0.18);
+}
+
+.agent-reply {
+  padding: 0.65rem 0 0;
+  border-top: 0;
+}
+
+.agent-reply-meta {
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  word-break: break-all;
+}
+
+.agent-reply-btn {
+  margin-top: 0.45rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid rgba(14, 107, 110, 0.22);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ocean-deep);
+  cursor: pointer;
+}
+
+.agent-progress-status {
+  font-weight: 600;
+}
+
+.agent-shots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.55rem;
+  margin-top: 0.7rem;
+}
+
+.agent-shots a {
+  display: block;
+  overflow: hidden;
+  border-radius: 0.7rem;
+  border: 1px solid rgba(14, 107, 110, 0.14);
+  background: rgba(243, 246, 245, 0.9);
+}
+
+.agent-shots img {
+  width: 100%;
+  height: 8.5rem;
+  object-fit: cover;
+}
+
 .agent-kind-question {
   background: rgba(184, 149, 108, 0.18);
   color: #7a5a32;
