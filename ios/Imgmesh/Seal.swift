@@ -42,7 +42,9 @@ enum ImgmeshSeal {
 
     static func encrypt(key: SymmetricKey, nonce: Data, aad: Data, plain: Data) throws -> Data {
         let box = try AES.GCM.seal(plain, using: key, nonce: try AES.GCM.Nonce(data: nonce), authenticating: aad)
-        return box.ciphertext + box.tag
+        // CryptoKit 的 ciphertext/tag 下标从 nonce 长度开始。直接拼接后 startIndex 不是 0，
+        // 上传时按 0..<count 切片会触发 Data.subdata 崩溃。
+        return Data(box.ciphertext + box.tag)
     }
 
     static func decrypt(key: SymmetricKey, nonce: Data, aad: Data, ciphertext: Data) throws -> Data {

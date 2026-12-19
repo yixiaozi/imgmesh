@@ -376,41 +376,58 @@ struct PhotoBrowser: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                if let data = current.original ?? current.preview, let image = UIImage(data: data) {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxHeight: 360)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .padding(.horizontal)
-                } else {
-                    Text("正在打开原图")
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, minHeight: 180)
-                }
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(Array(model.gallery.enumerated()), id: \.element.id) { offset, item in
-                            Button {
-                                index = offset
-                            } label: {
-                                thumb(item)
-                                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(offset == index ? Color(red: 0.05, green: 0.42, blue: 0.43) : .clear, lineWidth: 2))
-                            }
-                            .buttonStyle(.plain)
-                        }
+            VStack(spacing: 0) {
+                ScrollView {
+                    if let data = current.original ?? current.preview, let image = UIImage(data: data) {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxHeight: 360)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .padding(.horizontal)
+                    } else {
+                        Text("正在打开原图")
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, minHeight: 180)
                     }
-                    .padding(.horizontal)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(Array(model.gallery.enumerated()), id: \.element.id) { offset, item in
+                                Button {
+                                    index = offset
+                                } label: {
+                                    thumb(item)
+                                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(offset == index ? Color(red: 0.05, green: 0.42, blue: 0.43) : .clear, lineWidth: 2))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.horizontal)
+                    }
+                    identity(current)
+                        .padding()
+                    HStack {
+                        Button("上一张") { move(-1) }
+                        Button("下一张") { move(1) }
+                        Button("保存到相册") { Task { await model.saveGallery(share) } }
+                    }
+                    .padding(.bottom)
                 }
-                identity(current)
-                    .padding()
-                HStack {
-                    Button("上一张") { move(-1) }
-                    Button("下一张") { move(1) }
-                    Button("保存到相册") { Task { await model.saveGallery(share) } }
+                if !model.errorMessage.isEmpty {
+                    Text(model.errorMessage)
+                        .font(.footnote)
+                        .padding(12)
+                        .frame(maxWidth: .infinity)
+                        .background(.thinMaterial)
+                } else if !model.status.isEmpty {
+                    Text(model.status)
+                        .font(.footnote)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity)
+                        .background(.bar)
                 }
-                .padding(.bottom)
             }
             .navigationTitle(current.item.sha256.map(shortID) ?? "照片")
             .navigationBarTitleDisplayMode(.inline)
@@ -421,19 +438,6 @@ struct PhotoBrowser: View {
         }
         .onChange(of: index) { _, _ in
             Task { await model.loadOriginal(share, photoID: current.id) }
-        }
-        .safeAreaInset(edge: .bottom) {
-            if !model.errorMessage.isEmpty {
-                Text(model.errorMessage)
-                    .font(.footnote)
-                    .padding(12)
-                    .frame(maxWidth: .infinity)
-                    .background(.thinMaterial)
-            } else if !model.status.isEmpty {
-                Text(model.status)
-                    .font(.footnote)
-                    .padding(.bottom, 8)
-            }
         }
     }
 

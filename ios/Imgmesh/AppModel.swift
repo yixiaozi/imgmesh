@@ -332,7 +332,8 @@ final class AppModel: ObservableObject {
             let plans = try await api.reserve(token: session.token, shareID: shareIDText, access: tag, objects: objects)
             var completed: [[String: Any]] = []
             for plan in plans {
-                guard let payload = blobs[plan.id] else { throw APIError.transport("上传计划对不上。") }
+                guard let stored = blobs[plan.id] else { throw APIError.transport("上传计划对不上。") }
+                let payload = Data(stored)
                 var parts: [[String: Any]] = []
                 if !plan.ready {
                     var offset = 0
@@ -475,7 +476,8 @@ final class AppModel: ObservableObject {
             let plans = try await api.reserve(token: session.token, shareID: share.id, access: tag, objects: objects)
             var completed: [[String: Any]] = []
             for plan in plans {
-                guard let payload = blobs[plan.id] else { throw APIError.transport("上传计划对不上。") }
+                guard let stored = blobs[plan.id] else { throw APIError.transport("上传计划对不上。") }
+                let payload = Data(stored)
                 var parts: [[String: Any]] = []
                 if !plan.ready {
                     var offset = 0
