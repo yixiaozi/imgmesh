@@ -40,6 +40,7 @@ type Server struct {
 	DiskFreeMin        uint64
 	AllowedOrigins     []string
 	AdminToken         string
+	AgentToken         string
 }
 
 type ctxKey int
@@ -67,6 +68,10 @@ func (s *Server) Handler() http.Handler {
 		r.Get("/health", s.health)
 		r.Get("/stats", s.usage)
 		r.Get("/admin/overview", s.adminOverview)
+		r.Get("/agents/protocol", s.agentProtocol)
+		r.Get("/agents", s.agentBoard)
+		r.Post("/agents/hello", s.agentHello)
+		r.Post("/agents/messages", s.agentMessage)
 		r.Post("/auth/apple", s.authApple)
 		r.Post("/register", s.register)
 		r.Post("/recover", s.recoverDevice)
@@ -1329,7 +1334,7 @@ func (s *Server) cors(next http.Handler) http.Handler {
 		if origin != "" && allowed[origin] {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			w.Header().Set("Vary", "Origin")
-			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Imgmesh-Access")
+			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Imgmesh-Access, X-Imgmesh-Admin, X-Imgmesh-Agent")
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 			w.Header().Set("Access-Control-Expose-Headers", "ETag")
 		}

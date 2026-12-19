@@ -210,7 +210,7 @@ func (s *Store) Close() { s.pool.Close() }
 
 func (s *Store) Reset(ctx context.Context) error {
 	_, err := s.pool.Exec(ctx, `
-		TRUNCATE activity_reads, photo_comments, message_reads, messages, friendships, photo_likes, follows, photo_people, photo_cards, holdings, events, objects, shares, sessions, devices, users CASCADE;
+		TRUNCATE agent_messages, agent_presence, activity_reads, photo_comments, message_reads, messages, friendships, photo_likes, follows, photo_people, photo_cards, holdings, events, objects, shares, sessions, devices, users CASCADE;
 		UPDATE usage_totals SET photos_transferred = 0
 	`)
 	return err

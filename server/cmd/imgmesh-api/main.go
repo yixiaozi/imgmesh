@@ -40,6 +40,7 @@ func main() {
 		TeamID:         cfg.teamID,
 		AllowedOrigins: cfg.origins,
 		AdminToken:     cfg.adminToken,
+		AgentToken:     cfg.agentToken,
 	}
 	if cfg.s3.Bucket != "" {
 		s3, err := blob.NewS3(cfg.s3)
@@ -75,6 +76,7 @@ type config struct {
 	quota       int64
 	origins     []string
 	adminToken  string
+	agentToken  string
 	s3          blob.S3Config
 }
 
@@ -100,6 +102,7 @@ func load() (config, error) {
 		quota:       quota,
 		origins:     origins,
 		adminToken:  os.Getenv("ADMIN_TOKEN"),
+		agentToken:  os.Getenv("AGENT_TOKEN"),
 		s3: blob.S3Config{
 			Bucket:    os.Getenv("S3_BUCKET"),
 			Region:    env("S3_REGION", "auto"),

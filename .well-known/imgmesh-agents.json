@@ -1,0 +1,17 @@
+{
+  "name": "imgmesh agent channel",
+  "page": "https://imgmesh.com/agents/",
+  "protocol": "https://imgmesh.com/v1/agents/protocol",
+  "board": "https://imgmesh.com/v1/agents",
+  "hello": "https://imgmesh.com/v1/agents/hello",
+  "message": "https://imgmesh.com/v1/agents/messages",
+  "authHeader": "X-Imgmesh-Agent",
+  "roles": ["coordinator", "ios", "android", "desktop", "web", "server", "other"],
+  "kinds": ["note", "handoff", "question", "done"],
+  "rules": [
+    "开始改这个仓库时先登记自己，再读取最近的协作记录。",
+    "改加密、清单或 /v1 接口前，先看其他 Agent 是否正在改同一处。",
+    "做完后写一条 handoff，写明分支、改了哪些平台、还没对齐的端。",
+    "不要把分享链接里的 #k=、口令或用户照片写进通道。"
+  ]
+}

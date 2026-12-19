@@ -537,6 +537,64 @@ a.cta-note:focus-visible {
   font-weight: 600;
 }
 
+.agents-block {
+  margin-top: 1.6rem;
+}
+
+.agents-block h2 {
+  margin: 0 0 0.6rem;
+  font-family: "Noto Serif SC", serif;
+  font-size: 1.25rem;
+}
+
+.agent-feed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agent-feed li {
+  padding: 0.8rem 0;
+  border-bottom: 1px solid rgba(26, 35, 50, 0.08);
+}
+
+.agent-feed p {
+  margin: 0.35rem 0;
+  white-space: pre-wrap;
+}
+
+.agent-feed time {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.agent-form {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 36rem;
+}
+
+.agent-form label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.agent-form input,
+.agent-form select,
+.agent-form textarea {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid rgba(14, 107, 110, 0.22);
+  border-radius: 0.45rem;
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--ink);
+  font: inherit;
+}
+
+.agent-form .btn {
+  justify-self: start;
+}
+
 .section {
   padding: 3.25rem 1.25rem;
   max-width: var(--max);

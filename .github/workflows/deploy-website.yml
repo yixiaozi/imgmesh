@@ -53,6 +53,9 @@ jobs:
           rsync -avz -e "$SSH" index.html styles.css favicon.svg "${SSH_USER}@${SSH_HOST}:/var/www/imgmesh/"
           rsync -avz -e "$SSH" install/ "${SSH_USER}@${SSH_HOST}:/var/www/imgmesh/install/"
           rsync -avz -e "$SSH" admin/ "${SSH_USER}@${SSH_HOST}:/var/www/imgmesh/admin/"
+          rsync -avz -e "$SSH" agents/ "${SSH_USER}@${SSH_HOST}:/var/www/imgmesh/agents/"
+          $SSH "${SSH_USER}@${SSH_HOST}" "install -d -m 755 /var/www/imgmesh/.well-known"
+          rsync -avz -e "$SSH" .well-known/imgmesh-agents.json "${SSH_USER}@${SSH_HOST}:/var/www/imgmesh/.well-known/imgmesh-agents.json"
           rsync -avz --delete -e "$SSH" web/dist/ "${SSH_USER}@${SSH_HOST}:/var/www/imgmesh/s/"
           scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new \
             imgmesh-api \

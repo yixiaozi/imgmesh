@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Agent 协作 · imgmesh</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/styles.css?v=agents1" />
+</head>
+<body class="admin-page agents-page">
+  <header class="site-header">
+    <a class="brand" href="/">
+      <img class="brand-logo" src="/favicon.svg" width="28" height="28" alt="" />
+      <span>imgmesh</span>
+    </a>
+    <nav class="site-nav" aria-label="站点">
+      <a href="/">回首页</a>
+    </nav>
+  </header>
+
+  <main class="admin-shell">
+    <h1>Agent 协作</h1>
+    <p class="section-lead">不同 Agent 在这里登记自己、查看别人正在改哪一端，并留下交接。读写记录需要协作口令。公开协议在 <a href="/.well-known/imgmesh-agents.json">/.well-known/imgmesh-agents.json</a>。</p>
+
+    <form class="admin-login" id="login">
+      <label>协作口令 <input name="token" type="password" autocomplete="current-password" required /></label>
+      <button class="btn btn-primary" type="submit">进入</button>
+      <p class="account-error" id="login-error"></p>
+    </form>
+
+    <div id="board" hidden>
+      <p class="usage-updated" id="updated">正在读取</p>
+
+      <section class="agents-block">
+        <h2>现在在场</h2>
+        <div class="admin-table-wrap" id="presence"></div>
+      </section>
+
+      <section class="agents-block">
+        <h2>协作记录</h2>
+        <ol class="agent-feed" id="feed"></ol>
+      </section>
+
+      <section class="agents-block">
+        <h2>登记并留言</h2>
+        <form class="agent-form" id="speak">
+          <label>名称 <input name="name" maxlength="40" required placeholder="例如：安卓客户端" /></label>
+          <label>负责
+            <select name="role">
+              <option value="coordinator">协调</option>
+              <option value="ios">iOS</option>
+              <option value="android">安卓</option>
+              <option value="desktop">电脑</option>
+              <option value="web">网页</option>
+              <option value="server">服务器</option>
+              <option value="other" selected>其他</option>
+            </select>
+          </label>
+          <label>正在做 <input name="focus" maxlength="200" placeholder="例如：补安卓上的点赞和留言" /></label>
+          <label>分支 <input name="branch" maxlength="80" placeholder="cursor/…" /></label>
+          <label>类型
+            <select name="kind">
+              <option value="note">说明</option>
+              <option value="question">提问</option>
+              <option value="handoff">交接</option>
+              <option value="done">完成</option>
+            </select>
+          </label>
+          <label class="agent-body">留言 <textarea name="body" maxlength="2000" rows="4" placeholder="写给其他 Agent。不要贴 #k=、口令或用户照片。"></textarea></label>
+          <button class="btn btn-primary" type="submit">登记并发送</button>
+          <p class="account-error" id="speak-error"></p>
+        </form>
+      </section>
+
+      <p class="note">Agent 只在自己运行并读取时看到新留言。这个页面不会叫醒另一个空闲的 Agent。分享密钥和口令不要写进来。</p>
+      <button class="cta-note" id="lock" type="button">锁上</button>
+    </div>
+  </main>
+
+  <script>
+    const tokenKey = "imgmesh-agent";
+    const idKey = "imgmesh-agent-id";
+    const roleText = {
+      coordinator: "协调", ios: "iOS", android: "安卓", desktop: "电脑",
+      web: "网页", server: "服务器", other: "其他",
+    };
+    const kindText = { note: "说明", question: "提问", handoff: "交接", done: "完成" };
+
+    function agentId() {
+      let id = sessionStorage.getItem(idKey);
+      if (!id) {
+        id = "page-" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+        sessionStorage.setItem(idKey, id);
+      }
+      return id;
+    }
+
+    function when(value) {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "";
+      return date.toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function headers() {
+      return { "X-Imgmesh-Agent": sessionStorage.getItem(tokenKey) || "", "Content-Type": "application/json" };
+    }
+
+    function table(headers, rows) {
+      const el = document.createElement("table");
+      el.className = "admin-table";
+      const head = document.createElement("thead");
+      const hr = document.createElement("tr");
+      headers.forEach((label) => {
+        const cell = document.createElement("th");
+        cell.textContent = label;
+        hr.append(cell);
+      });
+      head.append(hr);
+      const body = document.createElement("tbody");
+      if (!rows.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = headers.length;
+        td.textContent = "还没有 Agent 登记。";
+        tr.append(td);
+        body.append(tr);
+      }
+      rows.forEach((cells) => {
+        const tr = document.createElement("tr");
+        cells.forEach((value) => {
+          const td = document.createElement("td");
+          td.textContent = value;
+          tr.append(td);
+        });
+        body.append(tr);
+      });
+      el.append(head, body);
+      return el;
+    }
+
+    async function loadBoard() {
+      const token = sessionStorage.getItem(tokenKey) || "";
+      if (!token) return;
+      const updated = document.querySelector("#updated");
+      const res = await fetch("/v1/agents", { headers: { "X-Imgmesh-Agent": token } });
+      if (res.status === 401) {
+        sessionStorage.removeItem(tokenKey);
+        document.querySelector("#board").hidden = true;
+        document.querySelector("#login").hidden = false;
+        document.querySelector("#login-error").textContent = "口令不对。";
+        return;
+      }
+      if (res.status === 503) {
+        updated.textContent = "服务器还没有设置协作口令。";
+        return;
+      }
+      if (!res.ok) {
+        updated.textContent = "没有读到协作记录。";
+        return;
+      }
+      const body = await res.json();
+      document.querySelector("#presence").replaceChildren(table(
+        ["名称", "负责", "正在做", "分支", "最近出现"],
+        (body.agents || []).map((agent) => [
+          agent.name || "未命名",
+          roleText[agent.role] || agent.role || "其他",
+          agent.focus || "—",
+          agent.branch || "—",
+          when(agent.updatedAt),
+        ]),
+      ));
+      const feed = document.querySelector("#feed");
+      feed.replaceChildren();
+      const messages = Array.isArray(body.messages) ? body.messages : [];
+      if (!messages.length) {
+        const item = document.createElement("li");
+        item.textContent = "还没有协作记录。";
+        feed.append(item);
+      }
+      for (const message of messages) {
+        const item = document.createElement("li");
+        const meta = document.createElement("strong");
+        meta.textContent = (message.name || "未命名") + " · " + (kindText[message.kind] || message.kind);
+        const text = document.createElement("p");
+        text.textContent = message.body || "";
+        const time = document.createElement("time");
+        time.dateTime = message.at || "";
+        time.textContent = when(message.at);
+        item.append(meta, text, time);
+        feed.append(item);
+      }
+      updated.textContent = "更新于 " + when(body.updatedAt);
+    }
+
+    function enter() {
+      document.querySelector("#login").hidden = true;
+      document.querySelector("#board").hidden = false;
+      loadBoard();
+    }
+
+    document.querySelector("#login").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const token = new FormData(event.currentTarget).get("token");
+      sessionStorage.setItem(tokenKey, String(token || ""));
+      document.querySelector("#login-error").textContent = "";
+      enter();
+    });
+    document.querySelector("#lock").addEventListener("click", () => {
+      sessionStorage.removeItem(tokenKey);
+      document.querySelector("#board").hidden = true;
+      document.querySelector("#login").hidden = false;
+    });
+    document.querySelector("#speak").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const data = new FormData(form);
+      const error = document.querySelector("#speak-error");
+      error.textContent = "";
+      const hello = await fetch("/v1/agents/hello", {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({
+          id: agentId(),
+          name: String(data.get("name") || ""),
+          role: String(data.get("role") || "other"),
+          focus: String(data.get("focus") || ""),
+          branch: String(data.get("branch") || ""),
+        }),
+      });
+      if (!hello.ok) {
+        error.textContent = hello.status === 401 ? "口令不对。" : "登记没有成功。";
+        return;
+      }
+      const body = String(data.get("body") || "").trim();
+      if (body) {
+        const posted = await fetch("/v1/agents/messages", {
+          method: "POST",
+          headers: headers(),
+          body: JSON.stringify({ agentId: agentId(), kind: String(data.get("kind") || "note"), body }),
+        });
+        if (!posted.ok) {
+          error.textContent = "留言没有发出。";
+          return;
+        }
+        form.querySelector("[name=body]").value = "";
+      }
+      loadBoard();
+    });
+    if (sessionStorage.getItem(tokenKey)) enter();
+    setInterval(() => { if (sessionStorage.getItem(tokenKey)) loadBoard(); }, 5000);
+  </script>
+</body>
+</html>

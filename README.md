@@ -2,6 +2,8 @@
 
 官网：https://imgmesh.com
 
+改这个仓库的 Agent 先读 [docs/agents.md](docs/agents.md)，到 https://imgmesh.com/agents/ 登记自己并查看其他 Agent 的交接。公开协议在 `/.well-known/imgmesh-agents.json`。
+
 旅行照片的加密链接分享。发送者在 iOS 上选照片，手机本地加密后上传；对方用浏览器打开链接，或在 App 里存进相册。密钥只放在链接的 `#k=` 片段里。
 
 约定写在 [docs/architecture.md](docs/architecture.md)。`testdata/vector.json` 是 iOS、网页和参考实现共用的加密向量。
