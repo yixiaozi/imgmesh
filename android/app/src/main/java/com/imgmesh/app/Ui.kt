@@ -1,6 +1,8 @@
 package com.imgmesh.app
 
 import android.content.Intent
+import android.os.Build
+import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
@@ -101,7 +103,7 @@ private fun HomeScreen(state: UiState, model: MeshModel) {
     val context = LocalContext.current
     var pasted by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
-    val pick = rememberLauncherForActivityResult(PickMultipleVisualMedia(200)) { uris ->
+    val pick = rememberLauncherForActivityResult(PickMultipleVisualMedia(photoPickLimit())) { uris ->
         model.createShare(uris, title)
     }
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -162,7 +164,7 @@ private fun HomeScreen(state: UiState, model: MeshModel) {
 @Composable
 private fun GalleryScreen(state: UiState, model: MeshModel) {
     val share = state.shares.firstOrNull { it.id == state.openShare?.id } ?: state.openShare ?: return
-    val addPick = rememberLauncherForActivityResult(PickMultipleVisualMedia(200)) { uris ->
+    val addPick = rememberLauncherForActivityResult(PickMultipleVisualMedia(photoPickLimit())) { uris ->
         model.addPhotos(uris)
     }
     Column(Modifier.fillMaxSize()) {
@@ -267,6 +269,11 @@ private fun PhotoImage(bytes: ByteArray?, modifier: Modifier) {
     val bitmap = remember(bytes) { decodePreview(bytes) }
     if (bitmap == null) Box(modifier.background(Color(0xFFE6EEED)))
     else Image(bitmap, contentDescription = null, modifier = modifier, contentScale = ContentScale.Crop)
+}
+
+private fun photoPickLimit(): Int {
+    val systemMax = if (Build.VERSION.SDK_INT >= 33) MediaStore.getPickImagesMaxLimit() else 100
+    return minOf(200, systemMax).coerceAtLeast(2)
 }
 
 private fun decodePreview(bytes: ByteArray) = try {
