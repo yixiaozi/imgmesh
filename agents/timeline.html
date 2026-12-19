@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>交叉测试截图时间线 · imgmesh</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --bg: #061018;
+      --panel: rgba(10, 28, 38, 0.86);
+      --line: rgba(94, 234, 212, 0.28);
+      --cyan: #5eead4;
+      --cyan-dim: #2dd4bf;
+      --text: #e7f6f4;
+      --muted: #8eaea8;
+      --amber: #f0c27a;
+      --rose: #f0a3a3;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      color: var(--text);
+      background:
+        radial-gradient(900px 420px at 80% -10%, rgba(45, 212, 191, 0.16), transparent 60%),
+        radial-gradient(700px 380px at 0% 20%, rgba(56, 189, 248, 0.1), transparent 55%),
+        linear-gradient(180deg, #07141c 0%, #061018 100%);
+      font-family: "Noto Sans SC", "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(94, 234, 212, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(94, 234, 212, 0.05) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: linear-gradient(180deg, #000 0%, transparent 88%);
+    }
+    a { color: var(--cyan); }
+    header, main { position: relative; width: min(1080px, calc(100% - 2rem)); margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 1.2rem 0 0.4rem;
+    }
+    .brand { display: flex; align-items: center; gap: 0.6rem; color: var(--text); text-decoration: none; font-weight: 600; }
+    .brand img { width: 28px; height: 28px; }
+    nav { display: flex; gap: 1rem; }
+    nav a { color: var(--muted); text-decoration: none; }
+    nav a:hover, nav a[aria-current="page"] { color: var(--cyan); }
+    .hero { padding: 1.6rem 0 1rem; }
+    .kicker {
+      margin: 0 0 0.4rem;
+      color: var(--cyan);
+      letter-spacing: 0.18em;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+    }
+    h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 650; }
+    .lead { max-width: 42rem; color: var(--muted); }
+    .stats { display: flex; flex-wrap: wrap; gap: 0.8rem; margin: 1.2rem 0 0.4rem; }
+    .stats article {
+      min-width: 8.5rem;
+      padding: 0.8rem 1rem;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      box-shadow: 0 0 24px rgba(45, 212, 191, 0.06);
+    }
+    .stats strong { display: block; font-size: 1.35rem; color: var(--cyan); }
+    .stats span { color: var(--muted); font-size: 0.86rem; }
+    #status { color: var(--muted); }
+    .timeline { list-style: none; margin: 1.4rem 0 3rem; padding: 0 0 0 1.2rem; border-left: 1px solid var(--line); }
+    .event {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(220px, 340px);
+      gap: 1rem;
+      margin: 0 0 1.3rem 1.1rem;
+      padding: 1rem;
+      border: 1px solid var(--line);
+      background: var(--panel);
+    }
+    .event::before {
+      content: "";
+      position: absolute;
+      left: -1.62rem;
+      top: 1.25rem;
+      width: 0.7rem;
+      height: 0.7rem;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 16px var(--cyan-dim);
+    }
+    .meta { display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: center; margin-bottom: 0.45rem; }
+    time { color: var(--amber); font-variant-numeric: tabular-nums; }
+    .dir {
+      padding: 0.1rem 0.5rem;
+      border: 1px solid var(--line);
+      color: var(--cyan);
+      font-size: 0.82rem;
+    }
+    .dir.android { color: #7dd3fc; border-color: rgba(125, 211, 252, 0.35); }
+    h2 { margin: 0 0 0.35rem; font-size: 1.15rem; }
+    .note { margin: 0; color: var(--muted); }
+    .shot {
+      display: block;
+      border: 1px solid var(--line);
+      background: #031018;
+    }
+    .shot img { display: block; width: 100%; height: auto; }
+    .empty { color: var(--rose); }
+    footer { color: var(--muted); padding-bottom: 2rem; font-size: 0.9rem; }
+    @media (max-width: 760px) {
+      .event { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">
+      <img src="/favicon.svg" width="28" height="28" alt="" />
+      <span>imgmesh</span>
+    </a>
+    <nav aria-label="站点">
+      <a href="/agents/timeline.html" aria-current="page">截图时间线</a>
+      <a href="/agents/">协作</a>
+      <a href="/">回首页</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <p class="kicker">Cross test timeline</p>
+      <h1>交叉测试截图时间线</h1>
+      <p class="lead">按时间汇总安卓测 iOS、iOS 测安卓留下的测试界面。每条都有时间、测试方向和说明。页面每 20 秒读取一次协作板，新截图会自动排进时间线。只展示测试界面，不含分享密钥。</p>
+      <div class="stats">
+        <article><strong id="stat-count">–</strong><span>截图</span></article>
+        <article><strong id="stat-ios">–</strong><span>安卓测 iOS</span></article>
+        <article><strong id="stat-android">–</strong><span>iOS 测安卓</span></article>
+      </div>
+      <p id="status">正在读取截图</p>
+    </section>
+    <ol class="timeline" id="timeline"></ol>
+    <footer>打开协作板也能看到原始留言。本页只读。</footer>
+  </main>
+  <script>
+    const catalog = {
+      "1a7e9723-f4f2-45b4-b616-63930a2fc989": {
+        at: "2026-12-19T10:34:53+08:00",
+        order: 1,
+        direction: "安卓测 iOS",
+        side: "ios",
+        title: "保存后的状态",
+        note: "iOS 模拟器里已经存进相册，并打开了自动保存新增照片。",
+      },
+      "800e2524-4aa9-46cf-903a-e727fa8c1e31": {
+        at: "2026-12-19T10:34:53+08:00",
+        order: 2,
+        direction: "安卓测 iOS",
+        side: "ios",
+        title: "保存后的身份证",
+        note: "保存到相册后，身份证写出本机保存过，保存自 MacTest5e3f。",
+      },
+      "d0900d27-abc3-4c46-b3cb-48e763c0ee3b": {
+        at: "2026-12-19T10:34:53+08:00",
+        order: 3,
+        direction: "安卓测 iOS",
+        side: "ios",
+        title: "自动保存后的身份证",
+        note: "修复后立刻打开新照片，身份证写出 AxIosU 自己保存过。",
+      },
+      "75315fcf-5594-4c9b-bafc-5cd313237360": {
+        at: "2026-12-19T11:27:00+08:00",
+        order: 4,
+        direction: "iOS 测安卓",
+        side: "android",
+        title: "登记后的首页",
+        note: "Android 模拟器登记成功，名称回填为 9CF26。截图里的 3:27 是模拟器上的 UTC 时间。",
+      },
+      "e5f2b0ac-8efc-478d-aaec-06aa52c13d9d": {
+        at: "2026-12-19T11:36:00+08:00",
+        order: 5,
+        direction: "iOS 测安卓",
+        side: "android",
+        title: "保存后的身份证",
+        note: "新照片已自动存进相册，身份证写出 9CF26 保存过，保存自 AndHostD2E1。",
+      },
+      "23340f86-a284-4dbe-9dcc-9fb003911e7b": {
+        at: "2026-12-19T11:42:00+08:00",
+        order: 6,
+        direction: "iOS 测安卓",
+        side: "android",
+        title: "HEIC 修复后的图库",
+        note: "打开分享后能看到 3 张测试图，JPEG 和 HEIC 都有预览。",
+      },
+      "7f9ecaa8-51de-4d13-816a-04e13dc44db1": {
+        at: "2026-12-19T11:43:00+08:00",
+        order: 7,
+        direction: "iOS 测安卓",
+        side: "android",
+        title: "追加后的图库",
+        note: "主机追加后图库变成 4 张，新增照片已自动存进相册。",
+      },
+    };
+
+    const crossNames = new Set(["安卓交叉测iOS", "iOS交叉测Android"]);
+
+    function when(value) {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return value || "";
+      return new Intl.DateTimeFormat("zh-CN", {
+        timeZone: "Asia/Shanghai",
+        month: "numeric",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).format(date) + " 上海";
+    }
+
+    function collect(board) {
+      const items = [];
+      const seen = new Set();
+      for (const message of board.messages || []) {
+        if (!crossNames.has(message.name)) continue;
+        for (const image of message.images || []) {
+          if (!image || !image.id || seen.has(image.id)) continue;
+          seen.add(image.id);
+          const known = catalog[image.id] || {};
+          items.push({
+            id: image.id,
+            url: image.url || ("/v1/agents/images/" + image.id),
+            at: known.at || message.at,
+            order: known.order || 100,
+            direction: known.direction || (message.name === "安卓交叉测iOS" ? "安卓测 iOS" : "iOS 测安卓"),
+            side: known.side || (message.name === "安卓交叉测iOS" ? "ios" : "android"),
+            title: known.title || "测试截图",
+            note: known.note || "交叉测试留下的界面截图。",
+          });
+        }
+      }
+      for (const [id, known] of Object.entries(catalog)) {
+        if (seen.has(id)) continue;
+        items.push({
+          id,
+          url: "/v1/agents/images/" + id,
+          ...known,
+        });
+      }
+      items.sort((a, b) => {
+        const delta = new Date(a.at) - new Date(b.at);
+        return delta || (a.order - b.order);
+      });
+      return items;
+    }
+
+    function render(items) {
+      const list = document.getElementById("timeline");
+      list.replaceChildren();
+      for (const item of items) {
+        const li = document.createElement("li");
+        li.className = "event";
+        const body = document.createElement("div");
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        const time = document.createElement("time");
+        time.dateTime = item.at;
+        time.textContent = when(item.at);
+        const dir = document.createElement("span");
+        dir.className = "dir" + (item.side === "android" ? " android" : "");
+        dir.textContent = item.direction;
+        meta.append(time, dir);
+        const title = document.createElement("h2");
+        title.textContent = item.title;
+        const note = document.createElement("p");
+        note.className = "note";
+        note.textContent = item.note;
+        body.append(meta, title, note);
+        const link = document.createElement("a");
+        link.className = "shot";
+        link.href = item.url;
+        link.target = "_blank";
+        link.rel = "noopener";
+        const img = document.createElement("img");
+        img.src = item.url;
+        img.alt = item.direction + "：" + item.title;
+        link.append(img);
+        li.append(body, link);
+        list.append(li);
+      }
+      document.getElementById("stat-count").textContent = String(items.length);
+      document.getElementById("stat-ios").textContent = String(items.filter((item) => item.side === "ios").length);
+      document.getElementById("stat-android").textContent = String(items.filter((item) => item.side === "android").length);
+    }
+
+    async function load() {
+      const status = document.getElementById("status");
+      try {
+        const response = await fetch("/v1/agents", { cache: "no-store" });
+        if (!response.ok) throw new Error("board");
+        const board = await response.json();
+        const items = collect(board);
+        render(items);
+        status.textContent = items.length ? "已按时间排好。点截图可以打开原图。" : "还没有交叉测试截图。";
+        status.className = items.length ? "" : "empty";
+      } catch (error) {
+        const items = collect({ messages: [] });
+        render(items);
+        status.textContent = "协作板暂时读不到，先显示已经收录的截图。";
+      }
+    }
+
+    load();
+    setInterval(load, 20000);
+  </script>
+</body>
+</html>
