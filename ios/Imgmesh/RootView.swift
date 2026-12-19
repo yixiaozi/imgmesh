@@ -53,8 +53,15 @@ struct RootView: View {
                             SignInWithAppleButton(.signIn) { request in
                                 request.requestedScopes = [.fullName]
                             } onCompletion: { result in
-                                if case .success(let auth) = result, let credential = auth.credential as? ASAuthorizationAppleIDCredential {
-                                    Task { await model.signIn(credential) }
+                                switch result {
+                                case .success(let auth):
+                                    if let credential = auth.credential as? ASAuthorizationAppleIDCredential {
+                                        Task { await model.signIn(credential) }
+                                    } else {
+                                        model.errorMessage = "没有拿到 Apple 登录凭证。"
+                                    }
+                                case .failure:
+                                    model.errorMessage = "Apple 登录没有完成。"
                                 }
                             }
                             .frame(height: 44)
@@ -186,18 +193,17 @@ struct RootView: View {
             .sheet(item: $model.chatPeer) { peer in
                 ChatView(peer: peer)
             }
-            .overlay(alignment: .bottom) {
+            .safeAreaInset(edge: .bottom) {
                 if !model.errorMessage.isEmpty {
                     Text(model.errorMessage)
                         .font(.footnote)
                         .padding(12)
                         .frame(maxWidth: .infinity)
                         .background(.thinMaterial)
-                }
-            }
-            .safeAreaInset(edge: .bottom) {
-                if !model.status.isEmpty && model.link.isEmpty {
-                    Text(model.status).font(.footnote).padding(.bottom, 8)
+                } else if !model.status.isEmpty {
+                    Text(model.status)
+                        .font(.footnote)
+                        .padding(.bottom, 8)
                 }
             }
         }
@@ -271,6 +277,19 @@ struct GalleryView: View {
         }
         .navigationTitle(live.title)
         .task { await model.loadGallery(live) }
+        .safeAreaInset(edge: .bottom) {
+            if !model.errorMessage.isEmpty {
+                Text(model.errorMessage)
+                    .font(.footnote)
+                    .padding(12)
+                    .frame(maxWidth: .infinity)
+                    .background(.thinMaterial)
+            } else if !model.status.isEmpty {
+                Text(model.status)
+                    .font(.footnote)
+                    .padding(.bottom, 8)
+            }
+        }
         .sheet(isPresented: $adding) {
             PhotoPicker { providers in
                 adding = false
@@ -358,13 +377,17 @@ struct PhotoBrowser: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                if let preview = current.preview, let image = UIImage(data: preview) {
+                if let data = current.original ?? current.preview, let image = UIImage(data: data) {
                     Image(uiImage: image)
                         .resizable()
                         .scaledToFit()
                         .frame(maxHeight: 360)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                         .padding(.horizontal)
+                } else {
+                    Text("正在打开原图")
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, minHeight: 180)
                 }
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -392,8 +415,25 @@ struct PhotoBrowser: View {
             .navigationTitle(current.item.sha256.map(shortID) ?? "照片")
             .navigationBarTitleDisplayMode(.inline)
         }
-        .onAppear {
+        .task {
             index = model.gallery.firstIndex(where: { $0.id == photo.id }) ?? 0
+            await model.loadOriginal(share, photoID: current.id)
+        }
+        .onChange(of: index) { _, _ in
+            Task { await model.loadOriginal(share, photoID: current.id) }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if !model.errorMessage.isEmpty {
+                Text(model.errorMessage)
+                    .font(.footnote)
+                    .padding(12)
+                    .frame(maxWidth: .infinity)
+                    .background(.thinMaterial)
+            } else if !model.status.isEmpty {
+                Text(model.status)
+                    .font(.footnote)
+                    .padding(.bottom, 8)
+            }
         }
     }
 

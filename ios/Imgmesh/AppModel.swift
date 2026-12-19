@@ -1,4 +1,5 @@
 import AuthenticationServices
+import CryptoKit
 import Foundation
 
 @MainActor
@@ -553,8 +554,9 @@ final class AppModel: ObservableObject {
             let manifest = try JSONDecoder().decode(Manifest.self, from: plain)
             let fileKey = try ImgmeshSeal.derive(master: master, shareID: shareID, info: "imgmesh-file-v1")
             var photos: [GalleryPhoto] = []
-            for item in manifest.items {
+            for var item in manifest.items {
                 var preview: Data?
+                var original: Data?
                 if let thumb = item.thumb {
                     let cipher = try await api.download(try await api.objectURL(token: token, shareID: share.id, objectID: thumb.id, access: access))
                     preview = try? ImgmeshSeal.decrypt(
@@ -564,7 +566,23 @@ final class AppModel: ObservableObject {
                         ciphertext: cipher
                     )
                 }
-                photos.append(GalleryPhoto(id: item.id, name: item.name ?? "照片", mime: item.mime, preview: preview, original: nil, item: item))
+                if preview == nil {
+                    original = try? await decryptOriginal(
+                        token: token,
+                        share: share,
+                        item: item,
+                        shareID: shareID,
+                        fileKey: fileKey,
+                        access: access
+                    )
+                    if let original {
+                        preview = PhotoIO.thumbnail(from: original) ?? original
+                        if item.sha256?.isEmpty != false {
+                            item.sha256 = ImgmeshSeal.fingerprint(original)
+                        }
+                    }
+                }
+                photos.append(GalleryPhoto(id: item.id, name: item.name ?? "照片", mime: item.mime, preview: preview, original: original, item: item))
             }
             gallery = photos
             if let index = shares.firstIndex(where: { $0.id == share.id }) {
@@ -703,6 +721,35 @@ final class AppModel: ObservableObject {
         cards = next
     }
 
+    func loadOriginal(_ share: LocalShare, photoID: String) async {
+        guard let index = gallery.firstIndex(where: { $0.id == photoID }) else { return }
+        if gallery[index].original != nil { return }
+        guard let token = session?.token else { return }
+        do {
+            let shareID = try ImgmeshSeal.decode(share.id)
+            let master = try ImgmeshSeal.decode(share.masterKey)
+            let access = ImgmeshSeal.encode(try ImgmeshSeal.accessTag(master: master, shareID: shareID))
+            let fileKey = try ImgmeshSeal.derive(master: master, shareID: shareID, info: "imgmesh-file-v1")
+            let original = try await decryptOriginal(
+                token: token,
+                share: share,
+                item: gallery[index].item,
+                shareID: shareID,
+                fileKey: fileKey,
+                access: access
+            )
+            gallery[index].original = original
+            if gallery[index].preview == nil {
+                gallery[index].preview = PhotoIO.thumbnail(from: original) ?? original
+            }
+            if gallery[index].item.sha256?.isEmpty != false {
+                gallery[index].item.sha256 = ImgmeshSeal.fingerprint(original)
+            }
+        } catch {
+            errorMessage = apiMessage(error)
+        }
+    }
+
     private func originals(_ share: LocalShare, items: [ManifestItem]? = nil) async throws -> [Data] {
         guard let token = session?.token else { throw APIError.transport("先登记这台设备的名称。") }
         let shareID = try ImgmeshSeal.decode(share.id)
@@ -712,15 +759,33 @@ final class AppModel: ObservableObject {
         let chosen = items ?? gallery.map(\.item)
         var images: [Data] = []
         for item in chosen {
-            let cipher = try await api.download(try await api.objectURL(token: token, shareID: share.id, objectID: item.id, access: access))
-            images.append(try ImgmeshSeal.decrypt(
-                key: fileKey,
-                nonce: try ImgmeshSeal.decode(item.nonce),
-                aad: try ImgmeshSeal.aad(shareID: shareID, objectID: try ImgmeshSeal.decode(item.id)),
-                ciphertext: cipher
+            images.append(try await decryptOriginal(
+                token: token,
+                share: share,
+                item: item,
+                shareID: shareID,
+                fileKey: fileKey,
+                access: access
             ))
         }
         return images
+    }
+
+    private func decryptOriginal(
+        token: String,
+        share: LocalShare,
+        item: ManifestItem,
+        shareID: Data,
+        fileKey: SymmetricKey,
+        access: String
+    ) async throws -> Data {
+        let cipher = try await api.download(try await api.objectURL(token: token, shareID: share.id, objectID: item.id, access: access))
+        return try ImgmeshSeal.decrypt(
+            key: fileKey,
+            nonce: try ImgmeshSeal.decode(item.nonce),
+            aad: try ImgmeshSeal.aad(shareID: shareID, objectID: try ImgmeshSeal.decode(item.id)),
+            ciphertext: cipher
+        )
     }
 
     func refreshFeed() async {
