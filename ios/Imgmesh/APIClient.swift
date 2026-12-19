@@ -335,6 +335,11 @@ struct APIClient {
         return data
     }
 
+    func download(_ address: String) async throws -> Data {
+        guard let url = URL(string: address) else { throw APIError.transport("下载地址无效") }
+        return try await download(url)
+    }
+
     private func send<T: Decodable>(path: String, method: String, token: String?, access: String?, payload: Any?) async throws -> T {
         let (data, http) = try await request(path: path, method: method, token: token, access: access, payload: payload)
         guard (200..<300).contains(http.statusCode) else { throw APIError.code(errorCode(data) ?? "request_failed") }
