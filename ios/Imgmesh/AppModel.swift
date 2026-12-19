@@ -686,7 +686,7 @@ final class AppModel: ObservableObject {
     }
 
     private func absorbNewPhotos(_ share: LocalShare) async {
-        guard share.autoSave, let index = shares.firstIndex(where: { $0.id == share.id }) else { return }
+        guard let index = shares.firstIndex(where: { $0.id == share.id }), shares[index].autoSave else { return }
         let known = Set(shares[index].savedIDs)
         let fresh = gallery.filter { !known.contains($0.id) }
         guard !fresh.isEmpty else { return }
@@ -706,6 +706,8 @@ final class AppModel: ObservableObject {
                 }
                 try? await api.record(token: token, shareID: share.id, access: access, kind: "save")
                 try? await api.claim(token: token, shareID: share.id, access: access, items: claims)
+                // loadGallery 先取身份证再自动保存，保存登记完成后要再读一次，界面才会写出自己保存过。
+                await loadCards(token: token, photos: gallery)
             }
             status = "新的 \(fresh.count) 张已经自动存进相册。"
             errorMessage = ""
