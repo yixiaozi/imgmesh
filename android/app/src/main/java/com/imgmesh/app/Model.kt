@@ -640,11 +640,14 @@ class MeshModel(app: Application) : AndroidViewModel(app) {
         if (fresh.isEmpty()) return
         val files = mutableListOf<Pair<String, ByteArray>>()
         val claims = JSONArray()
+        val savedPhotos = photos.toMutableList()
         fresh.forEach { photo ->
             val bytes = original(session, share, photo)
-            val sha = photo.sha256?.takeIf { it.isNotEmpty() } ?: Seal.fingerprint(bytes)
+            val sha = Seal.fingerprint(bytes)
             files += photo.name to bytes
             claims.put(JSONObject().put("sha256", sha).put("kind", "saved"))
+            val index = savedPhotos.indexOfFirst { it.id == photo.id }
+            if (index >= 0) savedPhotos[index] = savedPhotos[index].copy(sha256 = sha)
         }
         saveToGallery(getApplication(), files)
         val shareId = Seal.decode(share.id)
@@ -654,10 +657,14 @@ class MeshModel(app: Application) : AndroidViewModel(app) {
         val updated = share.copy(savedIDs = share.savedIDs + fresh.map { it.id })
         val shares = vault.loadShares().map { if (it.id == updated.id) updated else it }
         vault.saveShares(shares)
+        // 打开图库时先读身份证再自动保存，保存登记完成后要再读一次，界面才会写出自己保存过。
+        val cards = refreshCards(session.token, savedPhotos)
         stateFlow.update {
             it.copy(
                 shares = shares,
                 openShare = if (it.openShare?.id == updated.id) updated else it.openShare,
+                gallery = if (it.openShare?.id == updated.id) savedPhotos else it.gallery,
+                cards = cards,
                 status = "新的 ${fresh.size} 张已经自动存进相册。",
                 error = "",
             )
