@@ -84,7 +84,20 @@ jobs:
 
       - name: Build universal dmg
         working-directory: desktop
-        run: npx electron-builder --mac dmg --universal
+        run: |
+          npm run build
+          npx electron-builder --mac dmg --universal
+
+      - name: Check the Mac app includes the UI
+        run: |
+          app="$(find desktop/release -name 'imgmesh.app' -print -quit)"
+          if [ -z "$app" ]; then
+            echo "imgmesh.app was not produced"
+            find desktop/release -maxdepth 3 -print || true
+            exit 1
+          fi
+          npx --yes asar list "$app/Contents/Resources/app.asar" | tee /tmp/imgmesh-asar.txt
+          grep -qx '/dist/index.html' /tmp/imgmesh-asar.txt
 
       - name: Collect dmg
         run: |
@@ -126,7 +139,9 @@ jobs:
 
       - name: Build installer
         working-directory: desktop
-        run: npx electron-builder --win nsis
+        run: |
+          npm run build
+          npx electron-builder --win nsis
 
       - name: Collect installer
         shell: bash

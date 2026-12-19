@@ -31,6 +31,9 @@ function createWindow() {
   });
   if (process.env.IMGMESH_DEV) {
     win.loadURL(process.env.IMGMESH_DEV);
+  } else if (!fs.existsSync(distIndex)) {
+    dialog.showErrorBox("imgmesh", "应用文件不完整，请重新下载安装。");
+    win.loadURL("data:text/html;charset=utf-8," + encodeURIComponent("<p style='font:16px sans-serif;padding:24px'>应用文件不完整，请重新下载安装。</p>"));
   } else {
     win.loadFile(distIndex);
   }
