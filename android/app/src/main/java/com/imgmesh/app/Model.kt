@@ -56,6 +56,7 @@ class MeshModel(app: Application) : AndroidViewModel(app) {
     private val vault = Vault(app)
     private val stateFlow = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = stateFlow
+    private var pendingLink: String? = null
 
     init {
         restore()
@@ -76,13 +77,31 @@ class MeshModel(app: Application) : AndroidViewModel(app) {
                 it.copy(
                     ready = true,
                     session = session,
+                    draftName = session?.displayName.orEmpty(),
                     bio = session?.bio.orEmpty(),
                     city = session?.city.orEmpty(),
                     contact = session?.contact.orEmpty(),
                     shares = vault.loadShares(),
                 )
             }
+            consumePendingLink()
         }
+    }
+
+    fun openIncoming(text: String) {
+        pendingLink = text
+        consumePendingLink()
+    }
+
+    private fun consumePendingLink() {
+        val text = pendingLink ?: return
+        if (!state.value.ready) return
+        if (state.value.session == null) {
+            stateFlow.update { it.copy(error = "先登记这台设备的名称，再打开链接。") }
+            return
+        }
+        pendingLink = null
+        accept(text)
     }
 
     fun register() {
@@ -99,7 +118,18 @@ class MeshModel(app: Application) : AndroidViewModel(app) {
             } else {
                 "已注册为 ${session.displayName}。"
             }
-            stateFlow.update { it.copy(session = session, status = note, error = "", bio = session.bio, city = session.city, contact = session.contact) }
+            stateFlow.update {
+                it.copy(
+                    session = session,
+                    draftName = session.displayName,
+                    status = note,
+                    error = "",
+                    bio = session.bio,
+                    city = session.city,
+                    contact = session.contact,
+                )
+            }
+            consumePendingLink()
         }
     }
 
@@ -117,7 +147,14 @@ class MeshModel(app: Application) : AndroidViewModel(app) {
                 deviceId = user.deviceId.ifEmpty { session.deviceId },
             )
             vault.saveSession(next)
-            stateFlow.update { it.copy(session = next, status = "资料已保存。别人可以用名称、城市或联系方式找到你。", error = "") }
+            stateFlow.update {
+                it.copy(
+                    session = next,
+                    draftName = next.displayName,
+                    status = "资料已保存。别人可以用名称、城市或联系方式找到你。",
+                    error = "",
+                )
+            }
         }
     }
 
@@ -672,6 +709,7 @@ class MeshModel(app: Application) : AndroidViewModel(app) {
             } catch (error: Exception) {
                 val text = when (error) {
                     is ApiException -> apiMessage(error)
+                    is java.io.IOException -> "网络没有接通，可以再试一次。"
                     else -> error.message?.takeIf { message -> message.any { it.code > 127 } } ?: apiMessage(error)
                 }
                 stateFlow.update { it.copy(error = text) }

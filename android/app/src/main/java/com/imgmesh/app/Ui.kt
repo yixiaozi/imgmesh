@@ -37,6 +37,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,8 +63,16 @@ private val Ink = Color(0xFF1A2332)
 private val Paper = Color(0xFFF3F6F5)
 
 @Composable
-fun ImgmeshApp(model: MeshModel = viewModel()) {
+fun ImgmeshApp(model: MeshModel = viewModel(), incomingLink: MutableState<String?>? = null) {
     val state by model.state.collectAsState()
+    val pending = incomingLink?.value
+    LaunchedEffect(pending, state.ready, state.session?.token) {
+        val text = pending?.trim().orEmpty()
+        if (text.isNotEmpty() && state.ready) {
+            model.openIncoming(text)
+            incomingLink?.value = null
+        }
+    }
     MaterialTheme(colorScheme = lightColorScheme(primary = Ocean, background = Paper, surface = Color.White)) {
         Box(Modifier.fillMaxSize().background(Paper).padding(16.dp)) {
             when {
@@ -165,7 +175,7 @@ private fun GalleryScreen(state: UiState, model: MeshModel) {
         Text(state.status, color = Ink)
         if (state.error.isNotEmpty()) Text(state.error, color = Color(0xFF8A3D32))
         if (state.selected >= 0) {
-            IdentityCard(state, model, Modifier.weight(1f).verticalScroll(rememberScrollState()))
+            IdentityCard(state, model, Modifier.weight(1f))
             return
         }
         LazyVerticalGrid(GridCells.Adaptive(108.dp), modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -210,34 +220,43 @@ private fun GalleryScreen(state: UiState, model: MeshModel) {
 private fun IdentityCard(state: UiState, model: MeshModel, modifier: Modifier = Modifier) {
     val photo = state.gallery.getOrNull(state.selected) ?: return
     val card = photo.sha256?.let { state.cards[it] }
-    Column(modifier.fillMaxWidth().padding(top = 8.dp).background(Color.White, RoundedCornerShape(12.dp)).padding(12.dp)) {
-        PhotoImage(photo.preview, Modifier.fillMaxWidth().height(180.dp))
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            state.gallery.forEachIndexed { index, item ->
-                Box(
-                    Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)).border(2.dp, if (index == state.selected) Ocean else Color.Transparent, RoundedCornerShape(6.dp)).clickable { model.select(index) },
-                ) { PhotoImage(item.preview, Modifier.fillMaxSize()) }
+    Column(modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).background(Color.White, RoundedCornerShape(12.dp)).padding(12.dp),
+        ) {
+            PhotoImage(photo.preview, Modifier.fillMaxWidth().height(180.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                state.gallery.forEachIndexed { index, item ->
+                    Box(
+                        Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)).border(2.dp, if (index == state.selected) Ocean else Color.Transparent, RoundedCornerShape(6.dp)).clickable { model.select(index) },
+                    ) { PhotoImage(item.preview, Modifier.fillMaxSize()) }
+                }
+            }
+            Text("身份证", style = MaterialTheme.typography.titleMedium, color = Ink)
+            Text(photo.sha256?.let(::shortId) ?: "打开原图后生成", color = Ink)
+            SelectionContainer { Text(photo.sha256.orEmpty(), color = Color(0xFF3D4A5C)) }
+            if (card == null) {
+                Text("这张照片还没有身份证记录。", color = Ink)
+            } else {
+                Text(if (card.sharedBy.isEmpty()) "还没分享" else "已分享 · " + card.sharedBy.joinToString("、") { it.displayName }, color = Ink)
+                Text("谁有这张", fontWeight = FontWeight.SemiBold)
+                card.holders.forEach { holder -> Text(holderLine(holder), color = Ink) }
+                Text("谁保存了", fontWeight = FontWeight.SemiBold)
+                if (card.savers.isEmpty()) Text("还没有人保存。")
+                card.savers.forEach { saver -> Text(saverLine(saver), color = Ink) }
             }
         }
-        Text("身份证", style = MaterialTheme.typography.titleMedium, color = Ink)
-        Text(photo.sha256?.let(::shortId) ?: "打开原图后生成", color = Ink)
-        SelectionContainer { Text(photo.sha256.orEmpty(), color = Color(0xFF3D4A5C)) }
-        if (card == null) {
-            Text("这张照片还没有身份证记录。", color = Ink)
-        } else {
-            Text(if (card.sharedBy.isEmpty()) "还没分享" else "已分享 · " + card.sharedBy.joinToString("、") { it.displayName }, color = Ink)
-            Text("谁有这张", fontWeight = FontWeight.SemiBold)
-            card.holders.forEach { holder -> Text(holderLine(holder), color = Ink) }
-            Text("谁保存了", fontWeight = FontWeight.SemiBold)
-            if (card.savers.isEmpty()) Text("还没有人保存。")
-            card.savers.forEach { saver -> Text(saverLine(saver), color = Ink) }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { model.step(-1) }) { Text("上一张") }
             TextButton(onClick = { model.step(1) }) { Text("下一张") }
-            Button(onClick = model::saveAll, enabled = !state.busy, colors = ButtonDefaults.buttonColors(containerColor = Ocean)) { Text("保存到相册") }
             TextButton(onClick = { model.select(-1) }) { Text("关闭") }
         }
+        Button(
+            onClick = model::saveAll,
+            enabled = !state.busy,
+            colors = ButtonDefaults.buttonColors(containerColor = Ocean),
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("保存到相册") }
     }
 }
 
